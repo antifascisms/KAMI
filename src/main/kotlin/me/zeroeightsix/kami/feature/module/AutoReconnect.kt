@@ -56,7 +56,7 @@ object AutoReconnect : Module() {
         var cTime: Long
 
         override fun tick() {
-            if (millis <= 0) mc.openScreen(
+            if (millis <= 0) mc.gui.setScreen(
                 ConnectScreen(
                     parent,
                     mc,
@@ -74,7 +74,7 @@ object AutoReconnect : Module() {
             textRenderer.drawShadow(
                 matrices,
                 s,
-                width / 2 - textRenderer.getWidth(s) / 2.toFloat(),
+                width / 2 - textRenderer.width(s) / 2.toFloat(),
                 height - 16.toFloat(),
                 0xffffff
             )

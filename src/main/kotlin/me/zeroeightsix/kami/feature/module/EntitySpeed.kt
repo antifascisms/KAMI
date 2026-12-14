@@ -48,10 +48,10 @@ object EntitySpeed : Module() {
                         val movement = IEntity.movementInputToVelocity(
                             Vec3(input.x.toDouble(), 0.0, input.y.toDouble()),
                             speed.toFloat(),
-                            player.yaw
-                        ).add(0.0, riding.velocity.y, 0.0)
+                            player.yRot
+                        ).add(0.0, riding.deltaMovement.y, 0.0)
 
-                        riding.velocity = movement
+                        riding.deltaMovement = movement
 
                         steerEntity(riding)
                     }
@@ -93,7 +93,7 @@ object EntitySpeed : Module() {
             }
         }
         if (entity is Horse) {
-            entity.yaw = mc.player?.yaw!!
+            entity.yRot = mc.player?.yRot!!
         }
     }
 
@@ -101,7 +101,7 @@ object EntitySpeed : Module() {
     var renderListener =
         Listener<RenderGuiEvent>({
             val boat = boat ?: return@Listener
-            boat.yaw = mc.player?.yaw!!
+            boat.yRot = mc.player?.yRot!!
             boat.setInput(
                 false,
                 false,

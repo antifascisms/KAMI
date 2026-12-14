@@ -29,12 +29,12 @@ object PeekCommand : Command(), Listenable {
     override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("peek") {
             does {
-                val stack = mc.player?.inventory?.mainHandStack
+                val stack = mc.player?.inventory?.mainHandItem
                 if (ShulkerBoxCommon.isShulkerBox(stack?.item)) {
                     val entityBox =
                         ShulkerBoxBlockEntity(((stack?.item as BlockItem).block as ShulkerBoxBlock).color)
                     val tag = stack.getTagElement("BlockEntityTag")
-                    val state = mc.world?.getBlockState(entityBox.pos)
+                    val state = mc.level?.getBlockState(entityBox.pos)
                     if (tag != null && state != null) {
                         entityBox.fromTag(state, tag)
                         sb = entityBox
@@ -64,7 +64,7 @@ object PeekCommand : Command(), Listenable {
                     player?.inventory,
                     sb!!.displayName
                 )
-                mc.openScreen(gui)
+                mc.gui.setScreen(gui)
                 sb = null
             } catch (e: Exception) {
                 player?.sendMessage(

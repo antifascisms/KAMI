@@ -61,7 +61,7 @@ object Scaffold : Module() {
         while (i < 9) {
 
             // filter out non-block items
-            val stack = player.inventory.getStack(i)
+            val stack = player.inventory.getItem(i)
             if (stack == ItemStack.EMPTY || stack.item !is BlockItem) {
                 i++
                 continue

@@ -40,7 +40,7 @@ class PluginArgumentType : ArgumentType<Plugin> {
         builder: SuggestionsBuilder?
     ): CompletableFuture<Suggestions?>? {
         return SharedSuggestionProvider.suggest(
-            FeatureManager.plugins.betweenClosedStream().map { obj: Plugin -> obj.name },
+            FeatureManager.plugins.stream().map { obj: Plugin -> obj.name },
             builder
         )
     }

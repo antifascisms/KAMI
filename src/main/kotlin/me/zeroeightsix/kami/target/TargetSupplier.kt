@@ -49,7 +49,7 @@ import net.minecraft.world.item.Item
 import net.minecraft.resources.Identifier
 import net.minecraft.core.Registry
 val String.humanReadable
-    get() = this.updateOrDestroy('_', ' ').toLowerCase().capitalize()
+    get() = this.replace('_', ' ').lowercase().capitalize()
 
 /**
  * This class implements the basic actions of a [TargetSupplier] type.
@@ -79,8 +79,8 @@ abstract class TargetSupplier<T, M, E, S : TargetSupplier.SpecificTarget<T>>(
      * @return nonnull instance of [M] if `target` is supplied by this [TargetSupplier]
      */
     operator fun get(target: T) =
-        this.enumTargets.entrySet().find { (e, _) -> e.belongsFunc(target) }?.value
-            ?: this.specificTargets.entrySet().find { (e, _) -> e.belongs(target) }?.value
+        this.enumTargets.entries.find { (e, _) -> e.belongsFunc(target) }?.value
+            ?: this.specificTargets.entries.find { (e, _) -> e.belongs(target) }?.value
 
     private fun invalidate() {
         this.targetsDelegate.invalidate()
@@ -148,7 +148,7 @@ class EntitySupplier<M>(
     class SpecificEntity(identifier: Identifier = noneIdentifier) :
         RegistrySpecificTarget<Entity, EntityType<*>>(identifier, Registry.ENTITY_TYPE) {
         override val targets
-            get() = mc.world?.entitiesForRendering()?.filter(::belongs)
+            get() = mc.level?.entitiesForRendering()?.filter(::belongs)
 
         override fun belongs(target: Entity): Boolean = target.type == this.registryEntry
     }
@@ -170,7 +170,7 @@ class BlockEntitySupplier<M>(
     class SpecificBlockEntity(identifier: Identifier = noneIdentifier) :
         RegistrySpecificTarget<BlockEntity, BlockEntityType<*>>(identifier, Registry.BLOCK_ENTITY_TYPE) {
         override val targets
-            get() = mc.world?.blockEntityList?.filter(::belongs)
+            get() = mc.level?.blockEntityList?.filter(::belongs)
 
         override fun belongs(target: BlockEntity): Boolean = target.type == this.registryEntry
     }

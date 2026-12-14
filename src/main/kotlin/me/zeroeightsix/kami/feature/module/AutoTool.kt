@@ -28,7 +28,7 @@ object AutoTool : Module() {
     private val leftClickListener =
         Listener(
             { event: PlayerAttackBlockEvent ->
-                mc.world?.getBlockState(
+                mc.level?.getBlockState(
                     event.position
                 )?.let {
                     equipBestTool(
@@ -56,7 +56,7 @@ object AutoTool : Module() {
             }
             equip(i, updateServer = false)
             @Suppress("DEPRECATION")
-            val delta = blockState.block.calcBlockBreakingDelta(blockState, mc.player, mc.world, blockPos)
+            val delta = blockState.block.calcBlockBreakingDelta(blockState, mc.player, mc.level, blockPos)
             if (delta > max) {
                 max = delta
                 bestSlot = i

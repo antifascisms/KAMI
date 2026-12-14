@@ -67,7 +67,7 @@ object PrepHandler : Feature, Listenable {
     var hudEventListener =
         Listener(
             EventHook<RenderGuiEvent> {
-                if (Wrapper.getMinecraft().screen !is ImGuiScreen && (Settings.hudWithDebug || !Wrapper.getMinecraft().options.renderDebug)) {
+                if (Wrapper.getMinecraft().gui.screen() !is ImGuiScreen && (Settings.hudWithDebug || !Wrapper.getMinecraft().options.renderDebug)) {
                     renderHud(it.matrixStack)
                 }
             },
@@ -78,8 +78,8 @@ object PrepHandler : Feature, Listenable {
     private val preWorldListener =
         Listener(
             EventHook<RenderEvent.World> {
-                mc.profiler.push("kami")
-                mc.profiler.push("setup")
+                net.minecraft.util.profiling.Profiler.get().push("kami")
+                net.minecraft.util.profiling.Profiler.get().push("setup")
                 GlStateManager.disableTexture()
                 GlStateManager.enableBlend()
                 GlStateManager.disableAlphaTest()
@@ -92,7 +92,7 @@ object PrepHandler : Feature, Listenable {
                 GlStateManager.shadeModel(GL11.GL_SMOOTH)
                 GlStateManager.disableDepthTest()
                 GlStateManager.lineWidth(1f)
-                mc.profiler.popPose()
+                net.minecraft.util.profiling.Profiler.get().popPose()
             },
             EventPriority.HIGHEST
         )
@@ -101,7 +101,7 @@ object PrepHandler : Feature, Listenable {
     var postWorldListener =
         Listener(
             EventHook<RenderEvent.World> {
-                mc.profiler.push("release")
+                net.minecraft.util.profiling.Profiler.get().push("release")
                 GlStateManager.lineWidth(1f)
                 GlStateManager.shadeModel(GL11.GL_FLAT)
                 GlStateManager.disableBlend()
@@ -110,8 +110,8 @@ object PrepHandler : Feature, Listenable {
                 GlStateManager.enableDepthTest()
                 GlStateManager.enableCull()
                 KamiTessellator.releaseGL()
-                mc.profiler.popPose()
-                mc.profiler.popPose()
+                net.minecraft.util.profiling.Profiler.get().popPose()
+                net.minecraft.util.profiling.Profiler.get().popPose()
             },
             EventPriority.LOWEST
         )

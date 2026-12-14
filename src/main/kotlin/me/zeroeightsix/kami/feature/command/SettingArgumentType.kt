@@ -58,7 +58,7 @@ class SettingArgumentType(
             return this
         }
         return SharedSuggestionProvider.suggest(
-            f.config.items.betweenClosedStream().filter {
+            f.config.items.stream().filter {
                 it.getAttributeValue(
                     FiberId("kami", "setting_visibility"),
                     visibilityType

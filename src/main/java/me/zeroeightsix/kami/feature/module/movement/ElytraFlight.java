@@ -24,7 +24,7 @@ public class ElytraFlight extends Module {
         switch (mode) {
             case BOOST:
                 if (player.isUnderWater()) {
-                    Optional.ofNullable(mc.getConnection()).ifPresent(handler -> handler.sendPacket(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)));
+                    Optional.ofNullable(mc.getConnection()).ifPresent(handler -> handler.send(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)));
                     return;
                 }
 

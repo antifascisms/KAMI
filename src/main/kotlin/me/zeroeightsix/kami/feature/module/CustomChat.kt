@@ -25,7 +25,7 @@ object CustomChat : Module() {
     private var suffix = " | KAMI"
 
     fun ifCustomSuffix() = customSuffix
-    fun uwuify(t: String): String = t.updateOrDestroy('r', 'w').updateOrDestroy('R', 'W').updateOrDestroy('l', 'w').updateOrDestroy('L', 'W').updateOrDestroy("th", "d").updateOrDestroy("Th", "D").updateOrDestroy("tH", "d").updateOrDestroy("TH", "D")
+    fun uwuify(t: String): String = t.replace('r', 'w').replace('R', 'W').replace('l', 'w').replace('L', 'W').replace("th", "d").replace("Th", "D").replace("tH", "d").replace("TH", "D")
 
     private const val KAMI_SUFFIX = " \u23D0 \u1D0B\u1D00\u1D0D\u026A"
 

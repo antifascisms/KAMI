@@ -283,8 +283,8 @@ class CompiledText(
 
             companion object {
                 val listNormal = values().filter { !it.multilineExclusive }
-                    .map { it.name.toLowerCase().capitalize() }
-                val listMultiline = values().map { it.name.toLowerCase().capitalize() }
+                    .map { it.name.lowercase().capitalize() }
+                val listMultiline = values().map { it.name.lowercase().capitalize() }
             }
         }
 

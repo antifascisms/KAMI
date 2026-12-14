@@ -91,7 +91,7 @@ object Settings {
     @Setting
     var moduleAlignment = TextPinnableWidget.Alignment.CENTER
 
-    private val themes = Themes.Variants.values().map { it.name.toLowerCase().capitalize() }.toTypedArray()
+    private val themes = Themes.Variants.values().map { it.name.lowercase().capitalize() }.toTypedArray()
 
     init {
         KamiConfig.register(guiService("gui_settings"), this)

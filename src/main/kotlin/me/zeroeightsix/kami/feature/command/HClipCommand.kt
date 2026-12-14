@@ -10,7 +10,7 @@ object HClipCommand : Command() {
             float("distance") {
                 does { ctx ->
                     mc.player?.let {
-                        val direction = Vec3.directionFromRotation(0f, it.yaw)
+                        val direction = Vec3.directionFromRotation(0f, it.yRot)
                         val distance: Float = "distance" from ctx
                         it.setPos(
                             it.x + direction.x * distance,

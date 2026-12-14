@@ -75,7 +75,7 @@ object BaritoneIntegration {
                         val filter = filter.get()
                         if (filter.isNotEmpty()) {
                             baritoneSettings.sortByDescending {
-                                FuzzySearch.partialRatio(filter.toLowerCase(), it.first.toLowerCase())
+                                FuzzySearch.partialRatio(filter.lowercase(), it.first.lowercase())
                             }
                         } else {
                             baritoneSettings.sortBy { it.first }

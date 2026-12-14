@@ -46,21 +46,21 @@ import net.minecraft.world.item.TieredItem
 import net.minecraft.world.item.Wearable
 import net.minecraft.tags.ItemTags
 private fun isPassive(e: Entity): Boolean {
-    if (e is Enemy || (e is Wolf && e.persistentAngerTarget != mc.player?.uUID)) return false
+    if (e is Enemy || (e is Wolf && e.persistentAngerTarget != mc.player?.uuid)) return false
     return if (e is AgeableMob || e is AmbientCreature || e is WaterAnimal) true else e is IronGolem && e.target === null
 }
 
-private fun isHostile(e: Entity) = e is Enemy || (e is NeutralMob && e.persistentAngerTarget == mc.player?.uUID)
+private fun isHostile(e: Entity) = e is Enemy || (e is NeutralMob && e.persistentAngerTarget == mc.player?.uuid)
 
 private operator fun <T> ((T) -> Boolean).not() = { t: T -> !this(t) }
 
 private val allEntities
-    get() = mc.world?.entitiesForRendering()
+    get() = mc.level?.entitiesForRendering()
 private val allPlayers
-    get() = mc.world?.players
+    get() = mc.level?.players
 
 private val allBlockEntities
-    get() = mc.world?.blockEntityList
+    get() = mc.level?.blockEntityList
 
 internal fun <T> emptyIterator() = emptyList<T>().iterator()
 
@@ -152,12 +152,12 @@ enum class ItemCategory(override val belongsFunc: (Item) -> Boolean) : Categoris
 
     FOOD({ it.isEdible || it == Items.CAKE }),
     ROTTEN_FOOD({ food ->
-        food.foodProperties?.activeEffects?.betweenClosedStream()
+        food.foodProperties?.activeEffects?.stream()
             ?.anyMatch { effect -> !effect.first.effectType.isBeneficial }
             ?: false
     }),
     NON_ROTTEN_FOOD({ food ->
-        food.foodProperties?.activeEffects?.betweenClosedStream()
+        food.foodProperties?.activeEffects?.stream()
             ?.allMatch { effect -> effect.first.effectType.isBeneficial }
             ?: false
     }),

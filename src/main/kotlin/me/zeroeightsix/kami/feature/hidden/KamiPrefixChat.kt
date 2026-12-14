@@ -17,7 +17,7 @@ object KamiPrefixChat : Feature {
         super.init()
         KamiMod.EVENT_BUS.subscribe(
             Listener({ event: CharTypedEvent ->
-                if (Settings.openChatWhenCommandPrefixPressed && mc.screen === null && event.char == Settings.commandPrefix) {
+                if (Settings.openChatWhenCommandPrefixPressed && mc.gui.screen() === null && event.char == Settings.commandPrefix) {
                     mc.openChatScreen(event.char.toString())
                     event.cancel()
                 }

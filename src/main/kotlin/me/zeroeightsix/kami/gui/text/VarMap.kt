@@ -40,7 +40,7 @@ object VarMap {
 
     private fun toMb(bytes: Long) = (bytes / 1e+6)
     private fun scaleDimensional(value: Double) = value * (
-        mc.world?.let {
+        mc.level?.let {
             if (it.dimension().value.path == "overworld")
                 1.0 / 8.0
             else
@@ -60,18 +60,18 @@ object VarMap {
 
     // Speed in meter per second.
     private val speedMps: Double
-        get() = (mc.player?.vehicle?.velocity ?: mc.player?.velocity ?: Vec3.ZERO).modified(y = 0.0)
+        get() = (mc.player?.vehicle?.deltaMovement ?: mc.player?.deltaMovement ?: Vec3.ZERO).modified(y = 0.0)
             .length() * 20.0 / 0.546 // *20 because 20 ticks in 1 sec, and velocity is tick-based. I don't know where the 0.546 error factor comes from. I got it by comparing what I got without it with the values from the wiki, and they match up nicely.
 
     internal val inner: MutableMap<String, () -> CompiledText.Variable> = mutableMapOf(
         "none" const { "No variable selected " },
-        "x" numeric { mc.player?.pos?.x ?: 0.0 },
-        "y" numeric { mc.player?.pos?.y ?: 0.0 },
-        "z" numeric { mc.player?.pos?.z ?: 0.0 },
-        "dimensional_x" numeric { scaleDimensional(mc.player?.pos?.x ?: 0.0) },
-        "dimensional_z" numeric { scaleDimensional(mc.player?.pos?.z ?: 0.0) },
-        "yaw" numeric { Mth.wrapDegrees(mc.player?.yaw?.toDouble() ?: 0.0) },
-        "pitch" numeric { mc.player?.pitch?.toDouble() ?: 0.0 },
+        "x" numeric { mc.player?.position()?.x ?: 0.0 },
+        "y" numeric { mc.player?.position()?.y ?: 0.0 },
+        "z" numeric { mc.player?.position()?.z ?: 0.0 },
+        "dimensional_x" numeric { scaleDimensional(mc.player?.position()?.x ?: 0.0) },
+        "dimensional_z" numeric { scaleDimensional(mc.player?.position()?.z ?: 0.0) },
+        "yaw" numeric { Mth.wrapDegrees(mc.player?.yRot?.toDouble() ?: 0.0) },
+        "pitch" numeric { mc.player?.xRot?.toDouble() ?: 0.0 },
         "tps" numeric { TickSpeedMeter.tickRate.toDouble() },
         "fps" numeric { IMinecraftClient.getCurrentFps().toDouble() },
         // Minecraft's fps is 'frames in last second', while imgui calculates an average over the last 120 frames.
@@ -79,7 +79,7 @@ object VarMap {
         "fps_fast" numeric { ImGui.getIO().framerate.toDouble() },
         "ping" numeric {
             mc.player?.let {
-                mc.connection?.getPlayerInfo(it.uUID)?.latency?.toDouble()
+                mc.connection?.getPlayerInfo(it.uuid)?.latency?.toDouble()
             } ?: -1.0
         },
         "server_brand" string { mc.player?.serverBrand.toString() },
@@ -123,15 +123,15 @@ object VarMap {
         },
         "health" numeric { (mc.player?.health ?: 0f).toDouble() },
         "biome" string {
-            mc.world?.registryAccess()?.get(Registry.BIOME_REGISTRY)?.getId(mc.world?.getBiome(mc.player?.blockPos))
-                ?.stripMinecraftNamespace()?.updateOrDestroy("_", " ")
+            mc.level?.registryAccess()?.get(Registry.BIOME_REGISTRY)?.getId(mc.level?.getBiome(mc.player?.blockPos))
+                ?.stripMinecraftNamespace()?.replace("_", " ")
                 ?: "unknown biome"
         },
         "day" numeric {
-            (mc.world?.dayTime ?: 0) / 24000.0
+            (mc.level?.dayTime ?: 0) / 24000.0
         },
         "dimension" string {
-            mc.world?.dimension()?.value?.stripMinecraftNamespace() ?: "unknown dimension"
+            mc.level?.dimension()?.value?.stripMinecraftNamespace() ?: "unknown dimension"
         },
         "packets_inbound" numeric {
             (mc.connection?.connection?.averagePacketsReceived ?: 0f).toDouble()
@@ -140,13 +140,13 @@ object VarMap {
             (mc.connection?.connection?.averagePacketsSent ?: 0f).toDouble()
         },
         "gametime" string {
-            val time = ((mc.world?.dayTime ?: 0) % 24000.0) / 20.0
+            val time = ((mc.level?.dayTime ?: 0) % 24000.0) / 20.0
             val minute = floor(time / 60.0).toInt().toString().padStart(2, '0')
             val second = (time % 60).toInt().toString().padStart(2, '0')
             "$minute:$second"
         },
-        "gametime_ticks" numeric { mc.world?.dayTime?.toDouble() ?: 0.0 },
-        "gametime_day_ticks" numeric { (mc.world?.dayTime?.toDouble() ?: 0.0) % 24000.0 },
+        "gametime_ticks" numeric { mc.level?.dayTime?.toDouble() ?: 0.0 },
+        "gametime_day_ticks" numeric { (mc.level?.dayTime?.toDouble() ?: 0.0) % 24000.0 },
         "realtime_ampm" string { ampmFormat.format(Date()) },
         "realtime_24h" string { militaryFormat.format(Date()) }
     ).apply {
@@ -158,11 +158,11 @@ object VarMap {
                         // remove brackets
                         ?.replaceAll("[]{}".asIterable(), " ")
                         // add space after comma
-                        ?.updateOrDestroy(",", ", ")
+                        ?.replace(",", ", ")
                         // remove duplicate spaces
-                        ?.updateOrDestroy(Regex("\\s+"), " ")
+                        ?.replace(Regex("\\s+"), " ")
                         // remove spaces before commas
-                        ?.updateOrDestroy(" ,", ",") ?: "None"
+                        ?.replace(" ,", ",") ?: "None"
                 }
             )
         }

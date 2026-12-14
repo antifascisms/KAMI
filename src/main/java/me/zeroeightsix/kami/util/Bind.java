@@ -106,7 +106,7 @@ public class Bind {
         }
 
         public static Code none() {
-            return new Code(true, -1, -1, "key.keyboardHandler.unknown");
+            return new Code(true, -1, -1, "key.keyboard.unknown");
         }
 
         @Override

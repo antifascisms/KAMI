@@ -1,15 +1,15 @@
 package me.zeroeightsix.kami.mixin.client;
 
-import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+
 @Mixin(KeyMapping.class)
 public interface IKeyBinding {
-
-    @Accessor
+    @Accessor("key")
     InputConstants.Key getBoundKey();
-    @Accessor
-    void setPressed(boolean pressed);
 
+    @Accessor("isDown")
+    void setPressed(boolean pressed);
 }

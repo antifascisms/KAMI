@@ -21,15 +21,15 @@ import com.mojang.blaze3d.platform.InputConstants
 object ClickGui : Feature, Listenable, HasBind {
 
     @Setting
-    override var bind: Bind = Bind(false, false, false, Bind.Code(InputConstants.getKey("key.keyboardHandler.y")))
+    override var bind: Bind = Bind(false, false, false, Bind.Code(InputConstants.getKey("key.keyboard.y")))
 
     @EventHandler
     val bindListener = Listener(
         EventHook<BindEvent> {
             bind.update(it.key, it.scancode, it.pressed)
-            if (bind.isDown && (it.ingame || (Settings.openGuiAnywhere && mc.screen?.expectingInput != true && mc.screen !is KamiGuiScreen))) {
+            if (bind.isDown && (it.ingame || (Settings.openGuiAnywhere && mc.gui.screen()?.expectingInput != true && mc.gui.screen() !is KamiGuiScreen))) {
                 KamiHud // In case imgui was not yet initialised, it gets initialised here. (Kotlin `init` block)
-                mc.openScreen(KamiGuiScreen(mc.screen))
+                mc.gui.setScreen(KamiGuiScreen(mc.gui.screen()))
                 it.cancel()
             }
         }

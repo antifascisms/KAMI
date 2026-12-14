@@ -1,18 +1,16 @@
 package me.zeroeightsix.kami.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import me.zeroeightsix.kami.KamiMod;
 import me.zeroeightsix.kami.event.ClipAtLedgeEvent;
-import me.zeroeightsix.kami.event.EntityEvent;
 import me.zeroeightsix.kami.event.PlayerAttackEntityEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 @Mixin(Player.class)
 public class MixinPlayerEntity {
 
@@ -20,16 +18,17 @@ public class MixinPlayerEntity {
     public void attack(Entity entity, CallbackInfo info) {
         PlayerAttackEntityEvent event = new PlayerAttackEntityEvent(entity);
         KamiMod.EVENT_BUS.post(event);
-        if (info.isCancelled()) {
+        if (event.isCancelled()) {
             info.cancel();
         }
     }
 
-    @Inject(method = "clipAtLedge", at = @At("HEAD"), cancellable = true)
-    public void onClipAtLedge(CallbackInfoReturnable<Boolean> cir) {
+    @ModifyReturnValue(method = "isStayingOnGroundSurface", at = @At("RETURN"))
+    public boolean onClipAtLedge(boolean original) {
         ClipAtLedgeEvent event = new ClipAtLedgeEvent((Player) (Object) this, null);
         KamiMod.EVENT_BUS.post(event);
-        if (event.getClip() != null) cir.setReturnValue(event.getClip());
+        if (event.getClip() != null) return event.getClip();
+        return original;
     }
 
 }

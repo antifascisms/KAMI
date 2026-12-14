@@ -20,7 +20,7 @@ object AutoArmour : Module() {
         val player = it.player
         if (player.tickCount % 2 == 0) return@Listener
         // If a container is opened, don't try to move around items.
-        if (mc.screen is ContainerScreen) return@Listener
+        if (mc.gui.screen() is ContainerScreen) return@Listener
 
         // store slots and values of best armor pieces
         val bestArmorSlots = IntArray(4)
@@ -44,7 +44,7 @@ object AutoArmour : Module() {
         var slot = 0
         while (slot < 36) {
             slot++
-            val stack = player.inventory.getStack(slot) ?: continue
+            val stack = player.inventory.getItem(slot) ?: continue
             if (stack.item is ElytraItem && preferElytra) {
                 bestArmorSlots[2] = slot
                 bestArmorValues[2] = Integer.MAX_VALUE

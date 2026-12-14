@@ -24,6 +24,6 @@ object ExtraTab : Module() {
                 Component.literal(networkPlayerInfoIn.profile.name)
             )
         return if (highlightFriends && isFriend(dname!!.string)) dname.copy()
-            .formatted(ChatFormatting.GREEN) else dname
+            .withStyle(ChatFormatting.GREEN) else dname
     }
 }

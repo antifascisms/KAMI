@@ -134,7 +134,7 @@ object SettingsCommand : Command() {
 
 fun ConfigNode.list(): Stream<Component?> = when (this) {
     is ConfigBranch -> {
-        this.items.betweenClosedStream().flatMap { it.list() }
+        this.items.stream().flatMap { it.list() }
     }
     is ConfigLeaf<*> -> {
         if (getAttributeValue(FiberId("kami", "setting_visibility"), visibilityType).map { it.isVisible() }

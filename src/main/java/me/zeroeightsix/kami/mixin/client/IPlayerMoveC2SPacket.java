@@ -2,41 +2,43 @@ package me.zeroeightsix.kami.mixin.client;
 
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
+
 @Mixin(ServerboundMovePlayerPacket.class)
 public interface IPlayerMoveC2SPacket {
 
-    @Accessor
+    @Mutable @Accessor("onGround")
     void setOnGround(boolean onGround);
 
-    @Accessor
+    @Accessor("x")
     double getX();
 
-    @Accessor
+    @Accessor("y")
     double getY();
 
-    @Accessor
+    @Accessor("z")
     double getZ();
 
-    @Accessor
+    @Mutable @Accessor("x")
     void setX(double x);
 
-    @Accessor
+    @Mutable @Accessor("y")
     void setY(double y);
 
-    @Accessor
+    @Mutable @Accessor("z")
     void setZ(double z);
 
-    @Accessor
+    @Mutable @Accessor("yRot")
     void setYaw(float yaw);
 
-    @Accessor
+    @Mutable @Accessor("xRot")
     void setPitch(float pitch);
 
-    @Accessor
+    @Mutable @Accessor("hasPos")
     void setChangePosition(boolean changePosition);
 
-    @Accessor
+    @Mutable @Accessor("hasRot")
     void setChangeLook(boolean changeLook);
 
 }

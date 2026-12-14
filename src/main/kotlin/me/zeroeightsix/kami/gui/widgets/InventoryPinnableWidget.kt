@@ -27,7 +27,7 @@ class InventoryPinnableWidget(
         val windowPosX = ImGui.getWindowPosX()
         val windowPosY = ImGui.getWindowPosY()
         val windowWidth = ImGui.getWindowWidth()
-        if (mc.screen is KamiGuiScreen) {
+        if (mc.gui.screen() is KamiGuiScreen) {
             // If the GUI is displayed, don't render the inventory.
             // This is because we can't render minecraft stuff while imgui is rendering (will screw up textures)
             val text = "Inventory overlay"
@@ -46,7 +46,7 @@ class InventoryPinnableWidget(
                 (1..4).forEach { row ->
                     (0 until 9).forEach { column ->
                         val slot = row * 9 + column
-                        val stack = player.inventory.getStack(slot)
+                        val stack = player.inventory.getItem(slot)
                         val isEmpty = stack.isEmpty
                         if (!isEmpty) {
                             val x = baseX + column * 16 + 2

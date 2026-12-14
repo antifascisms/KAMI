@@ -60,8 +60,8 @@ object Tracers : Module() {
 
         noBobbingCamera(event.matrixStack) {
             val eyes: Vec3 = Vec3(0.0, 0.0, 0.1)
-                .xRot(-Math.toRadians(camera.pitch.toDouble()).toFloat())
-                .yRot(-Math.toRadians(camera.yaw.toDouble()).toFloat())
+                .xRot(-Math.toRadians(camera.xRot.toDouble()).toFloat())
+                .yRot(-Math.toRadians(camera.yRot.toDouble()).toFloat())
 
             bufferBuilder.begin(GL_LINES, DefaultVertexFormat.POSITION_COLOR)
 

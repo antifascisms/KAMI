@@ -47,7 +47,7 @@ public class AutoRespawn extends Module {
                 )), null);
             }
             mc.player.respawn();
-            mc.openScreen(null);
+            mc.gui.setScreen(null);
         }
 
     });

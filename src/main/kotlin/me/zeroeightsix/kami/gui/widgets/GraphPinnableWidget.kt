@@ -52,7 +52,7 @@ class GraphPinnableWidget(
     }
 
     val numVarMapComboItems by lazy {
-        numVarMap.keys.map { it.toLowerCase() }
+        numVarMap.keys.map { it.lowercase() }
     }
 
     var edit = false
@@ -107,7 +107,7 @@ class GraphPinnableWidget(
 
     override fun postWindow() {
         // You'd think that `dsl.window` doesn't display the window if edit is false, but it still does. So we just check the value ourselves.
-        if (edit && mc.screen is KamiGuiScreen) {
+        if (edit && mc.gui.screen() is KamiGuiScreen) {
             window("Edit $name", ::edit, ImGuiWindowFlags.AlwaysAutoResize) {
                 editVarComboIndex = numVarMap.keys.indexOf(this.variable.name)
                 combo("Variable##$name-graph-var", ::editVarComboIndex, numVarMapComboItems) {

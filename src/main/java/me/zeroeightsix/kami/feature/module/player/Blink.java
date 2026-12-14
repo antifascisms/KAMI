@@ -41,7 +41,7 @@ public class Blink extends Module {
     @EventHandler
     public Listener<PacketEvent.Send> listener = new Listener<>(event -> {
         // We don't want to withhold login packets if a player logs out with blink enabled
-        if (event.getPacket() instanceof ServerboundMovePlayerPacket || (withholdAllPackets && mc.world != null && !(event.getPacket() instanceof ClientboundRespawnPacket) && !(event.getPacket() instanceof ClientboundAddPlayerPacket))) {
+        if (event.getPacket() instanceof ServerboundMovePlayerPacket || (withholdAllPackets && mc.level != null && !(event.getPacket() instanceof ClientboundRespawnPacket) && !(event.getPacket() instanceof ClientboundAddPlayerPacket))) {
             event.cancel();
             packets.add(event.getPacket());
 
@@ -64,7 +64,7 @@ public class Blink extends Module {
         if (getAlwaysListening()) {
             for (int i = 0; i < packetsPerClump; i++)
                 if (!packets.isEmpty())
-                    Objects.requireNonNull(mc.getConnection()).sendPacket(packets.poll());
+                    Objects.requireNonNull(mc.getConnection()).send(packets.poll());
                 else setAlwaysListening(false);
         }
     });
@@ -72,11 +72,11 @@ public class Blink extends Module {
     @Override
     public void onEnable() {
         if (mc.player != null) {
-            assert mc.world != null;
-            clonedPlayer = new RemotePlayer(mc.world, mc.getUser().getLocalGameProfile()); // Create Fake Player
+            assert mc.level != null;
+            clonedPlayer = new RemotePlayer(mc.level, mc.getUser().getLocalGameProfile()); // Create Fake Player
             clonedPlayer.restoreFrom(mc.player);
             clonedPlayer.yHeadRot = mc.player.yHeadRot;
-            mc.world.addEntity(FAKE_PLAYER_ID, clonedPlayer); //There is likely not going to be an entity with this id
+            mc.level.addEntity(FAKE_PLAYER_ID, clonedPlayer); //There is likely not going to be an entity with this id
         }
     }
 
@@ -88,15 +88,15 @@ public class Blink extends Module {
             packets.clear(); //Empty the list of packets to send
         }
 
-        if (!gradualPacketMode) while (!packets.isEmpty()) Objects.requireNonNull(mc.getConnection()).sendPacket(packets.poll()); // Send all packets at once
+        if (!gradualPacketMode) while (!packets.isEmpty()) Objects.requireNonNull(mc.getConnection()).send(packets.poll()); // Send all packets at once
         else {
             setAlwaysListening(true);
             packetsPerClump = packets.size()*(percentOfPacketsPerTick/100f); // Get the amount of packets to send
         }
 
         Player localPlayer = mc.player;
-        if (localPlayer != null && mc.world != null) {
-            mc.world.removeEntity(FAKE_PLAYER_ID); // Remove fake blink Player
+        if (localPlayer != null && mc.level != null) {
+            mc.level.removeEntity(FAKE_PLAYER_ID); // Remove fake blink Player
             clonedPlayer = null;
         }
     }

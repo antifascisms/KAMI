@@ -35,7 +35,7 @@ class PlayerPinnableWidget(
     }
 
     override fun fillWindow() {
-        val guiOpen = mc.screen is KamiGuiScreen
+        val guiOpen = mc.gui.screen() is KamiGuiScreen
 
         if (!guiOpen) {
             val posX = ImGui.getWindowPosX() + (ImGui.getWindowWidth() * 0.5f)
@@ -51,7 +51,7 @@ class PlayerPinnableWidget(
                     } else 0.0,
                     this.size,
                     player,
-                    mc.frameTime
+                    mc.deltaTracker.getGameTimeDeltaPartialTick(false)
                 )
             }
         } else {

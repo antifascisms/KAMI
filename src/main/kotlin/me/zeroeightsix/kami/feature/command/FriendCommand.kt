@@ -56,7 +56,7 @@ object FriendCommand : Command() {
                     source replyWith text(ITALIC) {
                         +"You have the following friends:"(GOLD)
                     }
-                    text?.formatted(GOLD)?.let { text ->
+                    text?.withStyle(GOLD)?.let { text ->
                         source replyWith text
                     }
                     0
@@ -127,14 +127,14 @@ object FriendCommand : Command() {
             .executes { ctx ->
                 val selector: EntitySelector = "friend" from ctx
                 val optionalPlayer =
-                    Wrapper.getMinecraft().connection!!.onlinePlayers.betweenClosedStream()
+                    Wrapper.getMinecraft().connection!!.onlinePlayers.stream()
                         .filter { playerListEntry: PlayerInfo ->
                             val playerName = (selector as IEntitySelector).playerName
                             if (playerName != null) {
                                 return@filter playerListEntry.profile.name
                                     .equals(playerName, ignoreCase = true)
                             } else {
-                                return@filter playerListEntry.profile.id == (selector as IEntitySelector).uUID
+                                return@filter playerListEntry.profile.id == (selector as IEntitySelector).uuid
                             }
                         }.findAny()
                 if (optionalPlayer.isPresent) {

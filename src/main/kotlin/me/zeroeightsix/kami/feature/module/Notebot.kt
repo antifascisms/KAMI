@@ -101,7 +101,7 @@ object Notebot : Module() {
         for (x in -4..4) {
             for (y in -4..4) {
                 for (z in -4..4) {
-                    val pos = player.pos?.plus(Vec3(x.toDouble(), y.toDouble(), z.toDouble())) ?: break
+                    val pos = player.position()?.plus(Vec3(x.toDouble(), y.toDouble(), z.toDouble())) ?: break
                     if (player.world.getBlockState(BlockPos(pos))?.block == Blocks.NOTE_BLOCK) {
                         val noteBlock = player.world.getBlockState(BlockPos(pos))
                         instrumentMap.add(noteBlock.get(INSTRUMENT), noteBlock.get(NOTE), BlockPos(pos))
@@ -169,10 +169,10 @@ object Notebot : Module() {
     private fun playBlocks(blockPosTracks: List<BlockPos?>, player: LocalPlayer, world: Level) {
         blockPosTracks.asSequence().filterNotNull().forEach { blockPos ->
             getIrreplaceableNeighbour(world, blockPos)?.let { (_, direction) ->
-                if (player.pos.closerThan(Vec3(blockPos.x.toDouble(), blockPos.y.toDouble(), blockPos.z.toDouble()), 6.0)) {
+                if (player.position().closerThan(Vec3(blockPos.x.toDouble(), blockPos.y.toDouble(), blockPos.z.toDouble()), 6.0)) {
                     mc.connection?.let {
-                        it.sendPacket(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, blockPos, direction))
-                        it.sendPacket(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, blockPos, direction))
+                        it.send(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, blockPos, direction))
+                        it.send(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, blockPos, direction))
                     }
                     player.swing(InteractionHand.MAIN_HAND)
                     mc.itemUseCooldown = 4
@@ -203,6 +203,6 @@ object Notebot : Module() {
     }
 
     private fun displayActionbar(player: LocalPlayer, t: String) {
-        player.sendMessage(text { +t }, true)
+        player.displayClientMessage(text { +t }, true)
     }
 }

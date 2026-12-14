@@ -50,8 +50,8 @@ object Freecam : Module() {
     override fun onEnable() {
         with(mc.player!!) {
             Freecam.pos = Vec3(pos.x, pos.y + getEyeHeight(pose), pos.z)
-            Freecam.yaw = yaw
-            Freecam.pitch = pitch
+            Freecam.yRot = yaw
+            Freecam.xRot = pitch
         }
 
         mc.gameRenderer.setRenderHand(false)
@@ -70,8 +70,8 @@ object Freecam : Module() {
     @EventHandler
     val updateListener = Listener<CameraUpdateEvent>({
         with(it.camera) {
-            setRotation(Freecam.yaw, Freecam.pitch)
-            ipos = Freecam.pos.interpolated(mc.frameTime.toDouble(), velocity)
+            setRotation(Freecam.yRot, Freecam.xRot)
+            ipos = Freecam.pos.interpolated(mc.deltaTracker.getGameTimeDeltaPartialTick(false).toDouble(), velocity)
         }
     })
 
@@ -86,7 +86,7 @@ object Freecam : Module() {
             yaw
         ).add(0.0, ((mc.options.keyJump.isDown * speed) - (mc.options.keyShift.isDown * speed)).toDouble(), 0.0)
         this.pos += velocity
-        this.velocity = velocity
+        this.deltaMovement = velocity
 
         BaritoneIntegration {
             // After baritone completes a task, it reverts the input to a standard minecraft one.

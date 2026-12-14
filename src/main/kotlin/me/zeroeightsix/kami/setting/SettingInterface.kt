@@ -41,7 +41,7 @@ inline fun <reified R, S, T : SerializableType<S>> ConfigType<R, S, T>.extend(
     crossinline displayImGui: (String, R) -> R?,
     crossinline listSuggestions: (CommandContext<*>, SuggestionsBuilder) -> CompletableFuture<Suggestions> =
         { _, b -> b.buildFuture() },
-    type: String = R::class.java.simpleName.toLowerCase()
+    type: String = R::class.java.simpleName.lowercase()
 ): ConfigType<R, S, T> {
     (this as HasSettingInterface<R>).settingInterface = object : SettingInterface<R> {
         override val type: String = type
@@ -61,7 +61,7 @@ inline fun <reified R> ConfigType<R, String, StringSerializableType>.extend(
     crossinline displayImGui: (String, R) -> R?,
     crossinline listSuggestions: (CommandContext<*>, SuggestionsBuilder) -> CompletableFuture<Suggestions> =
         { _, b -> b.buildFuture() },
-    type: String = R::class.java.simpleName.toLowerCase()
+    type: String = R::class.java.simpleName.lowercase()
 ): ConfigType<R, String, StringSerializableType> {
     val toString = this::toPlatformType
     val fromString = this::toRuntimeType

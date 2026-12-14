@@ -25,7 +25,8 @@
         ]
     },
     "mixins": [
-        "kami.mixins.json"
+        "kami.mixins.json",
+        "kami.baritone.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=0.20.1",

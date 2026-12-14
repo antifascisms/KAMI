@@ -187,7 +187,7 @@ object Modules {
                         return true // close this window
                     }
                     groups.size == 1 -> {
-                        val entry = groups.entries.betweenClosedStream().findAny().get()
+                        val entry = groups.entries.stream().findAny().get()
                         val group = entry.value
                         if (group.isEmpty()) {
                             return true // close this window

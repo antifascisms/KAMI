@@ -2,82 +2,41 @@
 
 package me.zeroeightsix.kami.mixin.extend
 
+import com.mojang.blaze3d.platform.InputConstants
 import io.github.fablabsmc.fablabs.api.fiber.v1.exception.RuntimeFiberException
 import io.github.fablabsmc.fablabs.api.fiber.v1.tree.ConfigLeaf
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap
-import java.util.Deque
 import me.zeroeightsix.kami.mixin.client.ICamera
-import me.zeroeightsix.kami.mixin.client.IGameRenderer
 import me.zeroeightsix.kami.mixin.client.IInputUtilType
-import me.zeroeightsix.kami.mixin.client.IMatrix4f
-import me.zeroeightsix.kami.mixin.client.IMatrixStack
 import me.zeroeightsix.kami.mixin.client.IMinecraftClient
 import me.zeroeightsix.kami.mixin.duck.CanDisableCaching
+import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.ClientInput
-import net.minecraft.client.Camera
-import net.minecraft.client.renderer.GameRenderer
-import com.mojang.blaze3d.platform.InputConstants
-import com.mojang.blaze3d.vertex.PoseStack
-import org.joml.Matrix4f
+import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
 
-// TODO: These could be extension properties
-
-fun Minecraft.openChatScreen(text: String) = (this as IMinecraftClient).callOpenChatScreen(text)
+fun Minecraft.openChatScreen(text: String) = this.gui.setScreen(net.minecraft.client.gui.screens.ChatScreen(text, false))
 
 fun InputConstants.Type.getMap(): Int2ObjectMap<InputConstants.Key> = (this as IInputUtilType).map
-
-fun PoseStack.getStack(): Deque<PoseStack.Pose> = (this as IMatrixStack).stack
 
 // `i` prefix as in 'interface'. This is because the signatures otherwise clashes with those from minecraft.
 // The compiler accepts this, but complains, so we make it happy by prepending 'i'.
 var Camera.ipos: Vec3
-    get() = pos
+    get() = position()
     set(value) = (this as ICamera).callSetPos(value)
 
 fun Camera.setRotation(yaw: Float, pitch: Float) = (this as ICamera).callSetRotation(yaw, pitch)
 
-fun Input.update(from: Input) = (this as ExtendedInput).update(from)
+fun ClientInput.update(from: ClientInput) = (this as ExtendedInput).update(from)
 
-fun GameRenderer.setRenderHand(renderHand: Boolean) = (this as IGameRenderer).setRenderHand(renderHand)
+fun ClientInput.copy(): ClientInput = (this as ExtendedInput).copy()
+
+fun ClientInput.setMoveVector(vec: Vec2) = (this as ExtendedInput).setMoveVector(vec)
 
 var Minecraft.itemUseCooldown: Int
     get() = (this as IMinecraftClient).itemUseCooldown
     set(value) = (this as IMinecraftClient).setItemUseCooldown(value)
-
-val Matrix4f.a00
-    get() = (this as IMatrix4f).a00
-val Matrix4f.a01
-    get() = (this as IMatrix4f).a01
-val Matrix4f.a02
-    get() = (this as IMatrix4f).a02
-val Matrix4f.a03
-    get() = (this as IMatrix4f).a03
-val Matrix4f.a10
-    get() = (this as IMatrix4f).a10
-val Matrix4f.a11
-    get() = (this as IMatrix4f).a11
-val Matrix4f.a12
-    get() = (this as IMatrix4f).a12
-val Matrix4f.a13
-    get() = (this as IMatrix4f).a13
-val Matrix4f.a20
-    get() = (this as IMatrix4f).a20
-val Matrix4f.a21
-    get() = (this as IMatrix4f).a21
-val Matrix4f.a22
-    get() = (this as IMatrix4f).a22
-val Matrix4f.a23
-    get() = (this as IMatrix4f).a23
-val Matrix4f.a30
-    get() = (this as IMatrix4f).a30
-val Matrix4f.a31
-    get() = (this as IMatrix4f).a31
-val Matrix4f.a32
-    get() = (this as IMatrix4f).a32
-val Matrix4f.a33
-    get() = (this as IMatrix4f).a33
 
 fun <T> ConfigLeaf<T>.disableCaching() {
     if (this !is CanDisableCaching)

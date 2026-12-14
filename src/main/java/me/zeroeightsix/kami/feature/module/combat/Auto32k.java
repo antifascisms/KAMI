@@ -85,7 +85,7 @@ public class Auto32k extends Module {
             return;
         }
 
-        if (!(mc.screen instanceof AbstractContainerScreen)) {
+        if (!(mc.gui.screen() instanceof AbstractContainerScreen)) {
             return;
         }
 
@@ -100,7 +100,7 @@ public class Auto32k extends Module {
 
         boolean swapReady = true;
 
-        AbstractContainerMenu container = ((AbstractContainerScreen<?>) mc.screen).getScreenHandler();
+        AbstractContainerMenu container = ((AbstractContainerScreen<?>) mc.gui.screen()).getScreenHandler();
 
         if (container.getSlot(0).getStack().isEmpty()) {
             swapReady = false;
@@ -188,7 +188,7 @@ public class Auto32k extends Module {
         boolean useRangeSorting = false;
 
         for (BlockPos placeTargetTest : placeTargetList) {
-            for (Entity entity : mc.world.entitiesForRendering()) {
+            for (Entity entity : mc.level.entitiesForRendering()) {
 
                 if (!(entity instanceof Player)) {
                     continue;
@@ -300,23 +300,23 @@ public class Auto32k extends Module {
     }
 
     private boolean isAreaPlaceable(BlockPos blockPos) {
-        for (Entity entity : mc.world.getOtherEntities(null, new AABB(blockPos), EntitySelector.ENTITY_STILL_ALIVE)) {
+        for (Entity entity : mc.level.getOtherEntities(null, new AABB(blockPos), EntitySelector.ENTITY_STILL_ALIVE)) {
             return false; // entity on block
         }
 
-        if (!mc.world.getBlockState(blockPos).getMaterial().isReplaceable()) {
+        if (!mc.level.getBlockState(blockPos).getMaterial().isReplaceable()) {
             return false; // no space for hopper
         }
 
-        if (!mc.world.getBlockState(blockPos.add(0, 1, 0)).getMaterial().isReplaceable()) {
+        if (!mc.level.getBlockState(blockPos.add(0, 1, 0)).getMaterial().isReplaceable()) {
             return false; // no space for shulker
         }
 
-        if (mc.world.getBlockState(blockPos.add(0, -1, 0)).getBlock() instanceof AirBlock) {
+        if (mc.level.getBlockState(blockPos.add(0, -1, 0)).getBlock() instanceof AirBlock) {
             return false; // air below hopper
         }
 
-        if (mc.world.getBlockState(blockPos.add(0, -1, 0)).getBlock() instanceof LiquidBlock) {
+        if (mc.level.getBlockState(blockPos.add(0, -1, 0)).getBlock() instanceof LiquidBlock) {
             return false; // liquid below hopper
         }
 
@@ -324,7 +324,7 @@ public class Auto32k extends Module {
             return false; // out of range
         }
 
-        Block block = mc.world.getBlockState(blockPos.add(0, -1, 0)).getBlock();
+        Block block = mc.level.getBlockState(blockPos.add(0, -1, 0)).getBlock();
         if (blackList.contains(block) || ShulkerBoxCommon.isShulkerBox(block)) {
             return false; // would need sneak
         }
@@ -335,7 +335,7 @@ public class Auto32k extends Module {
 
     private static void placeBlock(LocalPlayer player, BlockPos pos) {
 
-        if (!mc.world.getBlockState(pos).getMaterial().isReplaceable()) {
+        if (!mc.level.getBlockState(pos).getMaterial().isReplaceable()) {
             return;
         }
 
@@ -349,13 +349,13 @@ public class Auto32k extends Module {
             BlockPos neighbor = pos.offset(side);
             Direction side2 = side.getOpposite();
 
-//            if (!mc.world.getBlockState(neighbor).getBlock().canCollideCheck(mc.world.getBlockState(neighbor), false)) {
+//            if (!mc.level.getBlockState(neighbor).getBlock().canCollideCheck(mc.level.getBlockState(neighbor), false)) {
 //                continue;
 //            }
 
             Vec3 hitVec = new Vec3(neighbor.getX(),neighbor.getY(),neighbor.getZ()).add(0.5, 0.5, 0.5).add(new Vec3(side2.getNormal().getX(),side2.getNormal().getY(),side2.getNormal().getZ()).multiply(0.5));
 
-            Block neighborPos = mc.world.getBlockState(neighbor).getBlock();
+            Block neighborPos = mc.level.getBlockState(neighbor).getBlock();
             if (blackList.contains(neighborPos) || ShulkerBoxCommon.isShulkerBox(neighborPos)) {
                 assert mc.player != null;
                 mc.player.connection.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY));
@@ -363,7 +363,7 @@ public class Auto32k extends Module {
             }
 
             Viewblock.faceVectorPacketInstant(player, hitVec, mc);
-            mc.gameMode.useItemOn(mc.player, mc.world, InteractionHand.MAIN_HAND, new BlockHitResult(hitVec, side2, neighbor, false));
+            mc.gameMode.useItemOn(mc.player, mc.level, InteractionHand.MAIN_HAND, new BlockHitResult(hitVec, side2, neighbor, false));
             mc.player.swing(InteractionHand.MAIN_HAND);
             ((IMinecraftClient) mc).setItemUseCooldown(4);
 
@@ -388,7 +388,7 @@ public class Auto32k extends Module {
     private static boolean hasNeighbour(BlockPos blockPos) {
         for (Direction side : Direction.values()) {
             BlockPos neighbour = blockPos.offset(side);
-            if (!mc.world.getBlockState(neighbour).getMaterial().isReplaceable()) {
+            if (!mc.level.getBlockState(neighbour).getMaterial().isReplaceable()) {
                 return true;
             }
         }

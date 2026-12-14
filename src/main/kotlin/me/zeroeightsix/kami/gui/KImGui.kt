@@ -45,7 +45,7 @@ private fun <T, R> inputButton(text: String, value: T, hoverText: String?, width
 
 fun charButton(text: String, char: KMutableProperty0<Char>, pressText: String? = "Type a character") {
     inputButton(text, char.get(), pressText) {
-        ImGui.captureKeyboardFromApp()
+        ImGui.setNextFrameWantCaptureKeyboard(true)
 
         char.set((KamiImgui.charQueue.removeFirstOrNull() ?: return@inputButton).first)
     }
@@ -54,7 +54,7 @@ fun charButton(text: String, char: KMutableProperty0<Char>, pressText: String? =
 fun bindButton(text: String, bind: Bind, pressText: String? = "Press a key"): Bind? {
     val width = calcTextSize(bind.toString()).x.coerceAtLeast(20f)
     return inputButton(text, bind, pressText, width + ImGui.getStyle().framePaddingX * 2f) {
-        ImGui.captureKeyboardFromApp()
+        ImGui.setNextFrameWantCaptureKeyboard(true)
         val c = KamiImgui.keyQueue.removeFirstOrNull() ?: return@inputButton null
         val modifiers = Settings.modifiersEnabled
         return@inputButton Bind(

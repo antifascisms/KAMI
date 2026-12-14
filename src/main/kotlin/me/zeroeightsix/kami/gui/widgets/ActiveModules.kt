@@ -23,7 +23,7 @@ val modulesVariable = object : CompiledText.StringVariable(
         ImGui.inputText("Filter##active-modules-filter", filter)
         child("active-modules-show-list", -1f, 60.0f) {
             FeatureManager.modules.filter {
-                !it.hidden && it.name.toLowerCase().contains(filter.get().toLowerCase())
+                !it.hidden && it.name.lowercase().contains(filter.get().lowercase())
             }.forEach {
                 menuItem(it.name, selected = it.showInActiveModules) {
                     it.showInActiveModules = !it.showInActiveModules

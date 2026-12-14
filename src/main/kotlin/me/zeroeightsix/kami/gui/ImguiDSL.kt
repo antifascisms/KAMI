@@ -37,7 +37,7 @@ import imgui.ImGui.textUnformatted
 import imgui.ImGuiStyle
 import imgui.ImVec2
 import imgui.ImVec4
-import imgui.flag.ImDrawCornerFlags
+import imgui.flag.ImDrawFlags
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiPopupFlags
 import imgui.type.ImBoolean
@@ -548,8 +548,8 @@ object ImguiDSL {
         addRectFilled(minX, minY, maxX, maxY, col, rounding)
         val borderSize = ImGui.getStyle().frameBorderSize
         if (border && borderSize > 0) {
-            addRect(minX + 1f, minY + 1f, maxX + 1f, maxY + 1f, ImGui.getStyle()[ImGuiCol.BorderShadow].colour, rounding, ImDrawCornerFlags.All, borderSize)
-            addRect(minX, minY, maxX, maxY, ImGui.getStyle()[ImGuiCol.Border].colour, rounding, ImDrawCornerFlags.All, borderSize)
+            addRect(minX + 1f, minY + 1f, maxX + 1f, maxY + 1f, ImGui.getStyle()[ImGuiCol.BorderShadow].colour, rounding, ImDrawFlags.RoundCornersAll, borderSize)
+            addRect(minX, minY, maxX, maxY, ImGui.getStyle()[ImGuiCol.Border].colour, rounding, ImDrawFlags.RoundCornersAll, borderSize)
         }
     }
 
@@ -596,13 +596,11 @@ object ImguiDSL {
     val ImVec4.colour: Int
         get() = colorConvertFloat4ToU32(this.x, this.y, this.z, this.w)
 
-    var ImGuiStyle.colors: Array<FloatArray>
-        get() {
-            val buf = Array(ImGuiCol.COUNT) { FloatArray(4) }
-            this.getColors(buf)
-            return buf
+    var ImGuiStyle.colorArrays: Array<FloatArray>
+        get() = this.colors.map { floatArrayOf(it.x, it.y, it.z, it.w) }.toTypedArray()
+        set(value) {
+            this.colors = value.map { ImVec4(it[0], it[1], it[2], it[3]) }.toTypedArray()
         }
-        set(value) = this.setColors(value)
 
     operator fun Pair<Float, Float>.plus(other: Pair<Float, Float>) =
         (this.first + other.first) to (this.second + other.second)

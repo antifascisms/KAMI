@@ -97,7 +97,7 @@ object Trajectories : Module() {
             lineWidth(0.5F)
 
             noBobbingCamera(matrices) {
-                mc.world?.entitiesForRendering()
+                mc.level?.entitiesForRendering()
                     ?.filterIsInstance<LivingEntity>()
                     ?.forEach {
                         val stack = it.getHeldItem() ?: return@forEach
@@ -108,7 +108,7 @@ object Trajectories : Module() {
                                 val isBow = stack.item is BowItem
 
                                 val power = if (isBow) {
-                                    getPullProgress(stack.useDuration - it.useItemRemainingTicks + mc.frameTime) * 3
+                                    getPullProgress(stack.useDuration - it.useItemRemainingTicks + mc.deltaTracker.getGameTimeDeltaPartialTick(false)) * 3
                                 } else {
                                     2.5f + EnchantmentHelper.getRiptide(stack) * 0.5f
                                 }
@@ -130,8 +130,8 @@ object Trajectories : Module() {
                                 )
                                 mimic.setProperties(
                                     it,
-                                    it.pitch,
-                                    it.yaw,
+                                    it.xRot,
+                                    it.yRot,
                                     power
                                 )
 
@@ -151,11 +151,11 @@ object Trajectories : Module() {
                                     else -> Triple(1.5f, 0f, 0.03)
                                 }
 
-                                val mimic = ThrowableMimic(mc.world!!, it, type, gravity, 1.0)
+                                val mimic = ThrowableMimic(mc.level!!, it, type, gravity, 1.0)
 
                                 mimic.setProperties(
-                                    it.pitch,
-                                    it.yaw,
+                                    it.xRot,
+                                    it.yRot,
                                     pitchOffset,
                                     power
                                 )
@@ -167,8 +167,8 @@ object Trajectories : Module() {
 
                         var offset = if (it == mc.player) {
                             Vec3(-0.1, 0.075, 0.0)
-                                .xRot((-Math.toRadians(mc.player!!.pitch.toDouble())).toFloat())
-                                .yRot((-Math.toRadians(mc.player!!.yaw.toDouble())).toFloat())
+                                .xRot((-Math.toRadians(mc.player!!.xRot.toDouble())).toFloat())
+                                .yRot((-Math.toRadians(mc.player!!.yRot.toDouble())).toFloat())
                         } else {
                             Vec3(0.0, 0.0, 0.0)
                         }
@@ -260,7 +260,7 @@ class ProjectileMimic(
     override fun tick() {
         var vec3d = velocity
 
-        if (this.prevPitch == 0.0f && this.prevYaw == 0.0f) {
+        if (this.xRotO == 0.0f && this.yRotO == 0.0f) {
             correctYawPitch(vec3d)
         }
 
@@ -309,7 +309,7 @@ class ProjectileMimic(
         setVelocity(i.toDouble(), j.toDouble(), k.toDouble(), speed)
 
         this.setVelocity(i.toDouble(), j.toDouble(), k.toDouble(), speed)
-        velocity = velocity.add(user.velocity.x, if (user.isOnGround) 0.0 else user.velocity.y, user.velocity.z)
+        velocity = velocity.add(user.deltaMovement.x, if (user.onGround()) 0.0 else user.deltaMovement.y, user.deltaMovement.z)
 
         divergence = _divergence * speed
     }
@@ -397,8 +397,8 @@ class ThrowableMimic(
         val k = Mth.cos(yaw * 0.017453292f) * Mth.cos(pitch * 0.017453292f)
         this.setVelocity(i.toDouble(), j.toDouble(), k.toDouble(), power)
         divergence = power * _divergence
-//        velocity = velocity.add(shooter.velocity.x, if (shooter.onGround) 0.0 else shooter.velocity.y, shooter.velocity.z)
-        velocity = velocity.add(0.0, if (shooter.isOnGround) 0.0 else shooter.velocity.y, 0.0)
+//        velocity = velocity.add(shooter.deltaMovement.x, if (shooter.onGround) 0.0 else shooter.deltaMovement.y, shooter.deltaMovement.z)
+        velocity = velocity.add(0.0, if (shooter.onGround()) 0.0 else shooter.deltaMovement.y, 0.0)
     }
 
     override fun tick() {
@@ -474,13 +474,13 @@ interface TrajectoryMimic {
                 for (q in k until l) {
                     for (r in m until n) {
                         pooledMutable.set(p, q, r)
-                        val fluidState: FluidState? = mc.world?.getFluidState(pooledMutable)
+                        val fluidState: FluidState? = mc.level?.getFluidState(pooledMutable)
                         if (fluidState != null) {
                             if (fluidState.isIn(FluidTags.WATER)) {
                                 val e =
                                     (
                                         q.toFloat() + fluidState.getHeight(
-                                            mc.world,
+                                            mc.level,
                                             pooledMutable
                                         )
                                         ).toDouble()
@@ -501,10 +501,10 @@ interface TrajectoryMimic {
 
     fun correctYawPitch(vec3d: Vec3) {
         val f = Mth.sqrt(Entity.getHorizontalDistanceSqr(vec3d))
-        this.yaw = (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
-        this.pitch = (Mth.atan2(vec3d.y, f.toDouble()) * 57.2957763671875).toFloat()
-        this.prevYaw = this.yaw
-        this.prevPitch = this.pitch
+        this.yRot = (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
+        this.xRot = (Mth.atan2(vec3d.y, f.toDouble()) * 57.2957763671875).toFloat()
+        this.yRotO = this.yRot
+        this.xRotO = this.xRot
     }
 
     fun dropPitchAndYaw() {

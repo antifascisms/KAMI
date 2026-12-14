@@ -47,7 +47,7 @@ public class NoFall extends Module {
             if (result != null && result.getType() == HitResult.Type.BLOCK) {
                 InteractionHand hand = InteractionHand.MAIN_HAND;
                 if (player.getOffhandItem().getItem() == Items.WATER_BUCKET) hand = InteractionHand.OFF_HAND;
-                else if (player.getMainHandStack().getItem() != Items.WATER_BUCKET) {
+                else if (player.getMainHandItem().getItem() != Items.WATER_BUCKET) {
                     for (int i = 0; i < 9; i++)
                         if (player.inventory.getStack(i).getItem() == Items.WATER_BUCKET) {
                             player.inventory.selectedSlot = i;

@@ -19,22 +19,16 @@ abstract class Command : Feature {
     abstract fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>)
 
     @Deprecated("")
-    class ChatMessage(text: String?) : Component.literal(text) {
-        var text: String
-        override fun copy(): TextComponent? {
-            return ChatMessage(text)
-        }
-
-        init {
-            val p = Pattern.compile("&[0123456789abcdefrlonmk]")
-            val m = p.matcher(text)
+    object ChatMessage {
+        private val pattern = Pattern.compile("&[0123456789abcdefrlonmk]")
+        operator fun invoke(text: String?): Component {
+            val m = pattern.matcher(text ?: "")
             val sb = StringBuffer()
             while (m.find()) {
-                val replacement = "\u00A7" + m.group().substring(1)
-                m.appendReplacement(sb, replacement)
+                m.appendReplacement(sb, "\u00A7" + m.group().substring(1))
             }
             m.appendTail(sb)
-            this.text = sb.toString()
+            return Component.literal(sb.toString())
         }
     }
 
@@ -56,7 +50,7 @@ abstract class Command : Feature {
 
         @Deprecated("")
         fun sendRawChatMessage(message: String?) {
-            mc.player?.sendMessage(ChatMessage(message), false)
+            mc.player?.sendSystemMessage(ChatMessage(message))
         }
     }
 }

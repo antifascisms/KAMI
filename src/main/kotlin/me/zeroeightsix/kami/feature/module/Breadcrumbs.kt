@@ -82,7 +82,7 @@ object Breadcrumbs : Module() {
 
     @EventHandler
     val tickListener = AlpineListener({ event: TickEvent.InGame ->
-        val pos = event.player.pos
+        val pos = event.player.position()
         if (positions.lastOrNull()?.distanceToSqr(pos)?.let { it < fineness * fineness } == true) return@AlpineListener
         positions.add(pos)
     })

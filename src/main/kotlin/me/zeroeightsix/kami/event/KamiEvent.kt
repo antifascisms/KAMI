@@ -5,7 +5,7 @@ import me.zeroeightsix.kami.util.Wrapper
 open class KamiEvent : Cancellable() {
     var era = Era.PRE
         protected set
-    val partialTicks: Float = Wrapper.getMinecraft().frameTime
+    val partialTicks: Float = Wrapper.getMinecraft().deltaTracker.getGameTimeDeltaPartialTick(false)
 
     enum class Era {
         PRE, POST

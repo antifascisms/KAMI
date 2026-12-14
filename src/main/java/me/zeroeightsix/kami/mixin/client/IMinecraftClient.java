@@ -4,25 +4,23 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
+
 @Mixin(Minecraft.class)
 public interface IMinecraftClient {
 
-    @Accessor
+    @Accessor("rightClickDelay")
     void setItemUseCooldown(int itemUseCooldown);
 
-    @Accessor
+    @Accessor("rightClickDelay")
     int getItemUseCooldown();
 
-    @Invoker
-    void callDoAttack();
+    @Invoker("startAttack")
+    boolean callDoAttack();
 
-    @Invoker
+    @Invoker("startUseItem")
     void callDoItemUse();
 
-    @Invoker
-    void callOpenChatScreen(String text);
-
-    @Accessor
+    @Accessor("fps")
     static int getCurrentFps() {
         throw new UnsupportedOperationException("Untransformed mixin!");
     }

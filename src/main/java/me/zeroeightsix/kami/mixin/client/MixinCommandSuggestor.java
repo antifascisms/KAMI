@@ -6,68 +6,68 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestions;
 import me.zeroeightsix.kami.feature.command.Command;
 import me.zeroeightsix.kami.gui.windows.Settings;
-import me.zeroeightsix.kami.util.Wrapper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.commands.SharedSuggestionProvider;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.util.concurrent.CompletableFuture;
+
 @Mixin(CommandSuggestions.class)
 public abstract class MixinCommandSuggestor {
 
-    @Shadow
-    @Final
-    private boolean slashOptional;
+    @Shadow @Final private EditBox input;
+    @Shadow @Final private boolean commandsOnly;
+    @Shadow private @Nullable ParseResults<ClientSuggestionProvider> currentParse;
+    @Shadow private @Nullable CompletableFuture<Suggestions> pendingSuggestions;
+    @Shadow private boolean keepSuggestions;
 
     @Shadow
-    private ParseResults<SharedSuggestionProvider> parse;
+    protected abstract void updateUsageInfo(ParseResults<ClientSuggestionProvider> currentParse, Suggestions suggestions);
 
-    @Shadow
-    @Final
-    private EditBox textField;
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Inject(method = "updateCommandInfo", at = @At("HEAD"), cancellable = true)
+    public void refresh(CallbackInfo ci) {
+        if (commandsOnly) return; // Command block
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
 
-    @Shadow
-    private boolean completingSuggestions;
+        String command = this.input.getValue();
+        StringReader reader = new StringReader(command);
+        if (!(reader.canRead() && reader.peek() == Settings.INSTANCE.getCommandPrefix())) return;
+        reader.skip();
 
-    @Shadow
-    private CompletableFuture<Suggestions> pendingSuggestions;
+        ci.cancel();
+        if (this.currentParse != null && !this.currentParse.getReader().getString().equals(command)) {
+            this.currentParse = null;
+        }
+        if (!this.keepSuggestions) {
+            this.input.setSuggestion(null);
+        }
 
-    @Shadow
-    public abstract void show();
+        CommandDispatcher<SharedSuggestionProvider> dispatcher = Command.dispatcher;
+        if (this.currentParse == null) {
+            this.currentParse = (ParseResults) dispatcher.parse(reader, mc.player.connection.getSuggestionsProvider());
+        }
 
-    @Inject(method = "refresh",
-            at = @At(value = "INVOKE", target = "Lcom/mojang/brigadier/StringReader;canRead()Z"),
-            cancellable = true,
-            locals = LocalCapture.CAPTURE_FAILHARD)
-    public void refresh(CallbackInfo ci, String string, StringReader stringReader) {
-        if (slashOptional) return; // Command block
-
-        int i;
-        if (stringReader.canRead() && stringReader.last() == Settings.INSTANCE.getCommandPrefix()) {
-            stringReader.skip();
-            CommandDispatcher<SharedSuggestionProvider> commandDispatcher = Command.dispatcher;
-            if (this.parse == null) {
-                this.parse = commandDispatcher.parse(stringReader, Wrapper.getPlayer().connection.getCommandSource());
-            }
-
-            i = this.input.getCursorPosition();
-            if (i >= 1 && (!this.keepSuggestions)) {
-                this.pendingSuggestions = commandDispatcher.getCompletionSuggestions(this.parse, i);
-                this.pendingSuggestions.thenRun(() -> {
-                    if (this.pendingSuggestions.isDone()) {
-                        this.updateUsageInfo();
-                    }
-                });
-            }
-
-            ci.cancel();
+        int cursor = this.input.getCursorPosition();
+        if (cursor >= 1 && !this.keepSuggestions) {
+            ParseResults parse = this.currentParse;
+            CompletableFuture<Suggestions> future = dispatcher.getCompletionSuggestions(parse, cursor);
+            this.pendingSuggestions = future;
+            future.thenAccept(suggestions -> {
+                if (this.pendingSuggestions == future && future.isDone()) {
+                    this.updateUsageInfo(parse, suggestions);
+                }
+            });
         }
     }
 

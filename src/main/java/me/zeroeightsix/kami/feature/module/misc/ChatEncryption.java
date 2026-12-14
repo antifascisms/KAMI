@@ -129,7 +129,7 @@ public class ChatEncryption extends Module {
     }
 
     private static <K, V> Map<V, K> reverseMap(Map<K, V> map) {
-        return map.entrySet().betweenClosedStream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
+        return map.entrySet().stream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
     }
 
     private enum EncryptionMode {

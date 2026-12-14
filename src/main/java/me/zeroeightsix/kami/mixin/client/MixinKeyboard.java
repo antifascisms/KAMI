@@ -4,31 +4,31 @@ import me.zeroeightsix.kami.KamiMod;
 import me.zeroeightsix.kami.event.BindEvent;
 import me.zeroeightsix.kami.event.CharTypedEvent;
 import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
 @Mixin(KeyboardHandler.class)
 public class MixinKeyboard {
 
-    @Inject(method = "onKey", at = @At(value = "RETURN", ordinal = 4), require = 1, cancellable = true)
-    public void onKey(long window, int key, int scancode, int i, int j, CallbackInfo info) {
-        BindEvent event = new BindEvent(key, scancode, i);
+    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
+    public void onKey(long window, int action, KeyEvent keyEvent, CallbackInfo info) {
+        BindEvent event = new BindEvent(keyEvent.key(), keyEvent.keycode(), action);
         KamiMod.EVENT_BUS.post(event);
         if (event.isCancelled()) {
             info.cancel();
         }
     }
 
-    @Inject(method = "onChar", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;currentScreen:Lnet/minecraft/client/gui/screens/Screen;"), cancellable = true)
-    public void onOneChar(long window, int i, int j, CallbackInfo ci) {
+    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
+    public void onOneChar(long window, CharacterEvent characterEvent, CallbackInfo ci) {
+        int codepoint = characterEvent.codepoint();
         boolean consumed = false;
-        if (Character.charCount(i) == 1)
-            consumed = publishCharEvent((char) i);
-        else {
-            for (char c : Character.toChars(i)) {
-                consumed = consumed || publishCharEvent(c);
-            }
+        for (char c : Character.toChars(codepoint)) {
+            consumed = publishCharEvent(c) || consumed;
         }
 
         if (consumed)

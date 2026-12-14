@@ -24,21 +24,21 @@ object Viewblock {
         val yaw = Math.toDegrees(atan2(diffZ, diffX)).toFloat() - 90f
         val pitch = (-Math.toDegrees(atan2(diffY, diffXZ))).toFloat()
         return floatArrayOf(
-            Wrapper.getPlayer().yaw +
-                Mth.wrapDegrees(yaw - Wrapper.getPlayer().yaw),
-            Wrapper.getPlayer().pitch + Mth
-                .wrapDegrees(pitch - Wrapper.getPlayer().pitch)
+            Wrapper.getPlayer().yRot +
+                Mth.wrapDegrees(yaw - Wrapper.getPlayer().yRot),
+            Wrapper.getPlayer().xRot + Mth
+                .wrapDegrees(pitch - Wrapper.getPlayer().xRot)
         )
     }
 
     @JvmStatic
     fun faceVectorPacketInstant(player: LocalPlayer, vec: Vec3, mc: Minecraft) {
         val rotations = getNeededRotations(player, vec)
-        mc.connection!!.sendPacket(
+        mc.connection!!.send(
             ServerboundMovePlayerPacket.Rot(
                 rotations[0],
                 rotations[1],
-                Wrapper.getPlayer().isOnGround
+                Wrapper.getPlayer().onGround()
             )
         )
     }

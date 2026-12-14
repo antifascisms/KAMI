@@ -44,7 +44,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
     override var hidden: Boolean = true
 
     private val onGround: Boolean
-        get() = mc.player?.isOnGround ?: true
+        get() = mc.player?.onGround() ?: true
 
     // Both rotation and position have a priority: some modules might be considered
     private var rotation: YawPitch? = null
@@ -88,7 +88,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 }
             }
             else -> {
-                mc.connection?.sendPacket(ServerboundMovePlayerPacket.Rot(yaw, pitch, onGround))
+                mc.connection?.send(ServerboundMovePlayerPacket.Rot(yaw, pitch, onGround))
                 if (mode == Mode.INSTANT_SKIPNEXT) {
                     skipNext = true
                 }
@@ -105,7 +105,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 }
             }
             else -> {
-                mc.connection?.sendPacket(
+                mc.connection?.send(
                     ServerboundMovePlayerPacket.Pos(
                         position.x,
                         position.y,
@@ -133,7 +133,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 setPosition(position, priorty, mode)
             }
             else -> {
-                mc.connection?.sendPacket(
+                mc.connection?.send(
                     ServerboundMovePlayerPacket.PosRot(
                         position.x,
                         position.y,

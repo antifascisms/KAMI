@@ -98,18 +98,18 @@ object Nametags : Module() {
         // The 'reference width' for the health indicator
         // This is the width subtracted from the health bar's width instead of the actual health being rendered, for consistency
         // It is scaled down, so we divide by 2.
-        val fHWidth = mc.font.getWidth("36") / 2f
+        val fHWidth = mc.font.width("36") / 2f
 
         val bufferBuilder = Tesselator.getInstance().buffer
         val matrix = it.matrixStack.last().model
         renderQueue?.forEach { (entity, pos, properties) ->
             val text = entity.displayName.string
-            val width = mc.font.getWidth(text)
+            val width = mc.font.width(text)
             val colour = properties.colour.asARGB()
 
             // When rendering text, the coordinate passed is the top-left of where the text will be rendered.
             // We want everything to be rendered 'above' the 2D position (consistent scaling), so we subtract the font height.
-            var y = pos.y - mc.font.fontHeight
+            var y = pos.y - mc.font.lineHeight
 
             // We draw bottom-to-top to easily shift the y coordinate based on what does get rendered and what not.
             // If we drew top-to-bottom, we'd first have to calculate the height of all elements before being able to render them,
@@ -117,15 +117,15 @@ object Nametags : Module() {
             // This explains the weird ordering of rendered elements.
             if (properties.distance && !pos.w().isNaN()) {
                 it.matrixStack.matrix {
-                    y -= (mc.font.fontHeight) / 2f
+                    y -= (mc.font.lineHeight) / 2f
                     // `pos.w()` is the distance of the world coordinate to the near plane (projection distance).
                     // It's not the same distance as that of the entity to the player, but it's close enough and saves us some calculations.
                     // It has the side effect of the distance changing as the player rotates their camera.
                     val distText = "${pos.w().roundToInt()}m"
-                    val distW = mc.font.getWidth(distText) / 4f
+                    val distW = mc.font.width(distText) / 4f
                     it.matrixStack.translate(
                         pos.x.toDouble() - distW,
-                        (y + mc.font.fontHeight).toDouble(),
+                        (y + mc.font.lineHeight).toDouble(),
                         0.0
                     )
                     it.matrixStack.scale(0.5f, 0.5f, 0f)
@@ -140,7 +140,7 @@ object Nametags : Module() {
                     bufferBuilder,
                     width,
                     pos,
-                    y + mc.font.fontHeight,
+                    y + mc.font.lineHeight,
                     matrix,
                     fHWidth,
                     entity,
@@ -151,7 +151,7 @@ object Nametags : Module() {
 
             // Draw the nametag itself
             mc.font.drawShadow(it.matrixStack, text, pos.x - width / 2, y, colour)
-            y -= mc.font.fontHeight
+            y -= mc.font.lineHeight
 
             properties.items.renderer(it, pos, y, properties.colour.a, colour, entity)
         }
@@ -208,7 +208,7 @@ object Nametags : Module() {
 
                 // To align the center baseline with the health bar
                 // Divisions: center and scale
-                val textY = -mc.font.fontHeight / 2f / 2f
+                val textY = -mc.font.lineHeight / 2f / 2f
                 mc.font.drawShadow(
                     matrices,
                     "${(entity.health + absorption).roundToInt()}",
@@ -317,10 +317,10 @@ object Nametags : Module() {
                                 val lvl = it.getInt("lvl")
                                 Registry.ENCHANTMENT.get(Identifier.tryParse(id))?.let {
                                     enchantmentMap[it]?.let { name ->
-                                        val lvl = Component.translatable("enchantment.level.$lvl").formatted(ChatFormatting.GRAY)
+                                        val lvl = Component.translatable("enchantment.level.$lvl").withStyle(ChatFormatting.GRAY)
                                         val text = name.copy().append(lvl)
                                         mc.font.drawShadow(event.matrixStack, text, 0f, y, colour)
-                                        y -= mc.font.fontHeight
+                                        y -= mc.font.lineHeight
                                     }
                                 }
                             }
@@ -341,7 +341,7 @@ object Nametags : Module() {
                                     return@visit FormattedText.STOP_ITERATION
                                 }
                             }
-                            val str = it.updateOrDestroy(syllables, "")
+                            val str = it.replace(syllables, "")
                             val v = 3 - builder.length
                             if (v <= 0)
                                 FormattedText.STOP_ITERATION
@@ -354,7 +354,7 @@ object Nametags : Module() {
 
                         it.value to Component.literal(short).let { text ->
                             if (it.value.isCursed)
-                                text.formatted(ChatFormatting.RED)
+                                text.withStyle(ChatFormatting.RED)
                             else
                                 text
                         }

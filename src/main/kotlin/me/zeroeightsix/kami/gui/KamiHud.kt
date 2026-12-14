@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 object KamiHud {
 
     fun renderHud(graphics: GuiGraphicsExtractor) {
-        if (mc.options.hideGui) return
+        if (mc.gui.hud.isHidden) return
         if (mc.gui.screen() is KamiGuiScreen) return
         KamiImgui.frame(graphics) {
             if (!EnabledWidgets.hideAll) {

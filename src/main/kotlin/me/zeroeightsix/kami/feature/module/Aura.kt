@@ -169,7 +169,7 @@ object Aura : Module() {
             ClipContext.Fluid.NONE,
             by
         )
-        return mc.world?.raycast(context)?.type == HitResult.Type.MISS
+        return mc.level?.raycast(context)?.type == HitResult.Type.MISS
     }
 
     private enum class WaitMode {

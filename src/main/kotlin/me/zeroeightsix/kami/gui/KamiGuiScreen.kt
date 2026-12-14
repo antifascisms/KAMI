@@ -3,7 +3,7 @@ package me.zeroeightsix.kami.gui
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import me.zeroeightsix.kami.feature.hidden.PrepHandler
-import me.zeroeightsix.kami.gui.ImguiDSL.colors
+import me.zeroeightsix.kami.gui.ImguiDSL.colorArrays
 import me.zeroeightsix.kami.gui.ImguiDSL.wrapImBool
 import me.zeroeightsix.kami.gui.widgets.EnabledWidgets
 import me.zeroeightsix.kami.gui.windows.Settings
@@ -13,14 +13,14 @@ import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.text
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.GuiGraphicsExtractor
-class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null, "Kami GUI")) {
+class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(net.minecraft.network.chat.Component.literal("Kami GUI")) {
     companion object {
         private val colourIndices = (0 until ImGuiCol.COUNT).toList()
 
         fun renderGui() {
             if (Settings.rainbowMode) {
                 Themes.Variants.values()[Settings.styleIdx].applyStyle(false)
-                val colours = ImGui.getStyle().colors
+                val colours = ImGui.getStyle().colorArrays
                 colourIndices.forEach { idx ->
                     val col = colours[idx]
                     val buf = FloatArray(3)
@@ -29,7 +29,7 @@ class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null,
                     ImGui.colorConvertHSVtoRGB(buf, buf)
                     colours[idx] = floatArrayOf(buf[0], buf[1], buf[2], col[3])
                 }
-                ImGui.getStyle().colors = colours
+                ImGui.getStyle().colorArrays = colours
             }
 
             // Draw the main menu bar.

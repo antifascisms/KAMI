@@ -20,7 +20,7 @@ object Friends {
 
     @JvmStatic
     fun isFriend(name: String?): Boolean {
-        return friends.betweenClosedStream().anyMatch {
+        return friends.stream().anyMatch {
             it.name.equals(name, ignoreCase = true)
         }
     }

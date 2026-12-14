@@ -1,20 +1,22 @@
 package me.zeroeightsix.kami.util
 
-import me.zeroeightsix.kami.unreachable
+import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
-import net.minecraft.ChatFormatting
-// Required to scope the TextComponent in the String.invoke extension function
-class TextBuilder(string: String) : Component.literal(string) {
+
+/**
+ * Scope for building a [MutableComponent]. MutableComponent is final in modern versions, so this wraps one.
+ */
+class TextBuilder(val component: MutableComponent) {
     /**
      * Creates a formatted [MutableComponent] from `this` String, but does not append it to this [TextBuilder]
      */
     operator fun String.invoke(
         formatting: ChatFormatting? = null,
         block: TextBuilder.() -> Unit = {}
-    ): MutableComponent = TextBuilder(this).also {
-        formatting?.let { f -> it.formatted = f }
-    }.also(block)
+    ): MutableComponent = TextBuilder(Component.literal(this)).also {
+        formatting?.let { f -> it.component.withStyle(f) }
+    }.also(block).component
 
     /**
      * Calls the invocation operator overload on this string with no parameters, and adds it to this [TextBuilder].
@@ -24,19 +26,13 @@ class TextBuilder(string: String) : Component.literal(string) {
     /**
      * Adds `this` [MutableComponent] to the scoped [TextBuilder]
      */
-    operator fun MutableComponent.unaryPlus(): MutableComponent = this@TextBuilder.append(this)
-
-    var formatted: ChatFormatting
-        get() = unreachable()
-        set(value) {
-            this.formatted(value)
-        }
+    operator fun MutableComponent.unaryPlus(): MutableComponent = this@TextBuilder.component.append(this)
 }
 
 fun text(
     formatting: ChatFormatting? = null,
     root: String = "",
     block: TextBuilder.() -> Unit = {}
-) = TextBuilder(root).also {
-    formatting?.let { f -> it.formatted = f }
-}.also(block)
+): MutableComponent = TextBuilder(Component.literal(root)).also {
+    formatting?.let { f -> it.component.withStyle(f) }
+}.also(block).component

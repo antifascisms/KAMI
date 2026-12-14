@@ -48,10 +48,10 @@ object AutoEat : Module() {
         eating?.let { hand ->
             // Set the use keybinding to true. This is so minecraft doesn't try to cancel the eating action because the key is 'no longer' held down.
             KeyMapping.set((mc.options.keyUse as IKeyBinding).key, true)
-            mc.gameMode?.useItem(player, mc.world, hand)
+            mc.gameMode?.useItem(player, mc.level, hand)
             // If the current item isn't a valid food item, quit.
             // Usually happens when it is consumed.
-            if (!isValid(player.inventory.getStack(player.inventory.selectedSlot), foodLevel)) {
+            if (!isValid(player.inventory.getItem(player.inventory.selectedSlot), foodLevel)) {
                 // Stop trying to eat from this hand
                 eating = null
                 // Revert the key use binding to false.
@@ -72,7 +72,7 @@ object AutoEat : Module() {
             when (priority) {
                 Priority.HOTBAR_POSITION -> {
                     (0..9).forEach { slot ->
-                        if (isValid(player.inventory.getStack(slot), foodLevel)) {
+                        if (isValid(player.inventory.getItem(slot), foodLevel)) {
                             eating = InteractionHand.MAIN_HAND
                             oldSlot = player.inventory.selectedSlot
                             player.inventory.selectedSlot = slot
@@ -83,9 +83,9 @@ object AutoEat : Module() {
 
                 Priority.HUNGER_RESTORED -> {
                     (0..9).filter {
-                        isValid(player.inventory.getStack(it), foodLevel)
+                        isValid(player.inventory.getItem(it), foodLevel)
                     }.maxBy {
-                        (player.inventory.getStack(it).item.foodProperties?.hunger ?: 0)
+                        (player.inventory.getItem(it).item.foodProperties?.hunger ?: 0)
                     }?.let {
                         eating = InteractionHand.MAIN_HAND
                         oldSlot = player.inventory.selectedSlot

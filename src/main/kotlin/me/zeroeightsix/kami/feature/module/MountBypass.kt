@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.game.ServerboundInteractPacket
 object MountBypass : Module() {
     @EventHandler
     private val listener = Listener({ event: PacketEvent.Send ->
-        if (mc.player == null || mc.world == null || event.packet !is ServerboundInteractPacket) return@Listener
-        if (event.packet.getTarget(mc.world) is AbstractChestedHorse) event.cancel()
+        if (mc.player == null || mc.level == null || event.packet !is ServerboundInteractPacket) return@Listener
+        if (event.packet.getTarget(mc.level) is AbstractChestedHorse) event.cancel()
     })
 }

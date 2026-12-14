@@ -12,7 +12,7 @@ public class Wrapper {
         return getMinecraft().player;
     }
     public static Level getWorld() {
-        return getMinecraft().world;
+        return getMinecraft().level;
     }
 
 }

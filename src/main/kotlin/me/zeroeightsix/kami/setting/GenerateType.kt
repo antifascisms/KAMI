@@ -36,7 +36,7 @@ annotation class GenerateType(val name: String = "") {
         ): ConfigType<*, *, *>? {
             val kClass = clazz.kotlin
 
-            val name = annotation.name.ifEmpty { kClass.simpleName!!.toLowerCase() }
+            val name = annotation.name.ifEmpty { kClass.simpleName!!.lowercase() }
 
             // We pick the constructor with the most amount of parameters.
             // Hopefully this is a constructor that just specifies all the fields in the class - constructors with less parameters might assume defaults, etc.

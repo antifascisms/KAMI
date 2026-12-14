@@ -13,7 +13,7 @@ public class AutoFish extends Module {
 
     @EventHandler
     private Listener<PacketEvent.Receive> receiveListener = new Listener<>(event -> {
-        if (mc.player != null && (mc.player.getMainHandStack().getItem() == Items.FISHING_ROD || mc.player.getOffhandItem().getItem() == Items.FISHING_ROD) && event.getPacket() instanceof ClientboundSoundPacket && SoundEvents.FISHING_BOBBER_SPLASH.equals(((ClientboundSoundPacket) event.getPacket()).getSound())) {
+        if (mc.player != null && (mc.player.getMainHandItem().getItem() == Items.FISHING_ROD || mc.player.getOffhandItem().getItem() == Items.FISHING_ROD) && event.getPacket() instanceof ClientboundSoundPacket && SoundEvents.FISHING_BOBBER_SPLASH.equals(((ClientboundSoundPacket) event.getPacket()).getSound())) {
             new Thread(() -> {
                 try {
                     Thread.startSleeping(200);

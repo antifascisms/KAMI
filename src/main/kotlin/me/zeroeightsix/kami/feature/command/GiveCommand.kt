@@ -40,7 +40,7 @@ object GiveCommand : Command() {
 
         val stack: ItemStack = itemArgument.createItemStack(count, false)
 
-        if (player.mainHandStack?.isEmpty == true) {
+        if (player.mainHandItem?.isEmpty == true) {
             mc.gameMode?.handleCreativeModeItemAdd(stack, 36 + player.inventory?.selectedSlot!!)
         } else {
             val emptySlot: Int? = player.inventory?.freeSlot

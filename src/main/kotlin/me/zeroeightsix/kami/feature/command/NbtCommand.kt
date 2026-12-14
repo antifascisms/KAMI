@@ -52,7 +52,7 @@ object NbtCommand : Command() {
     init {
         opener = Listener({
             open = true
-            mc.openScreen(screen)
+            mc.gui.setScreen(screen)
             KamiMod.EVENT_BUS.unsubscribe(opener)
         })
     }
@@ -64,7 +64,7 @@ object NbtCommand : Command() {
                     val target = mc.hitResult
                     val tag = when (target?.type) {
                         HitResult.Type.BLOCK -> {
-                            val entity = mc.world?.getBlockEntity(BlockPos(target.pos))
+                            val entity = mc.level?.getBlockEntity(BlockPos(target.position()))
                             if (entity == null) {
                                 throw FAILED_EXCEPTION.create("This Block is not a BlockEntity!")
                             } else entity.toTag(CompoundTag())
@@ -89,7 +89,7 @@ object NbtCommand : Command() {
 
             literal("hand") {
                 does {
-                    val stack = mc.player?.mainHandStack
+                    val stack = mc.player?.mainHandItem
                     if (stack?.isEmpty == true) {
                         throw FAILED_EXCEPTION.create("You must hold an item!")
                     } else {

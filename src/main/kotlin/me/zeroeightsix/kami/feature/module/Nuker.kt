@@ -87,8 +87,8 @@ object Nuker : Module() {
         range: Double,
         onlyAbove: Boolean
     ): Stream<BlockPos> {
-        val topRight = BlockPos(player.pos.add(singleVec(range)))
-        val bottomLeft = BlockPos(player.pos.subtract(range, if (onlyAbove) 0.0 else range, range))
+        val topRight = BlockPos(player.position().add(singleVec(range)))
+        val bottomLeft = BlockPos(player.position().subtract(range, if (onlyAbove) 0.0 else range, range))
 
         return BlockPos.stream(BoundingBox(bottomLeft, topRight))
             .filter { validate(player, world, it, range) }
@@ -100,7 +100,7 @@ object Nuker : Module() {
      * @param op if `true`, mining is started. Otherwise, it is stopped.
      */
     private fun mine(block: BlockPos, op: Boolean) {
-        mc.connection?.sendPacket(
+        mc.connection?.send(
             ServerboundPlayerActionPacket(
                 if (op) ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK
                 else ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
@@ -129,7 +129,7 @@ object Nuker : Module() {
             throughBlocks ||
                 world.raycast(
                     ClipContext(
-                        Vec3(player.pos.x, player.eyeY, player.pos.z),
+                        Vec3(player.position().x, player.eyeY, player.position().z),
                         block.asVec3d.add(singleVec(0.5)),
                         ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,
@@ -142,7 +142,7 @@ object Nuker : Module() {
         return !state.isAir &&
             state.block !is LiquidBlock &&
             block.closerThan(
-                player.pos,
+                player.position(),
                 range
             ) &&
             (player.isCreative || state.getDestroySpeed(world, block) >= 0)

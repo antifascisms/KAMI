@@ -469,10 +469,10 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
         .derive(
             Bind::class.java,
             {
-                var s = it.toLowerCase()
+                var s = it.lowercase()
 
                 fun remove(part: String): Boolean {
-                    val removed = s.updateOrDestroy(part, "")
+                    val removed = s.replace(part, "")
                     val changed = s != removed
                     s = removed
                     return changed
@@ -482,7 +482,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 val alt = remove("alt+")
                 val shift = remove("shift+")
 
-                s = s.removePrefix("key.keyboardHandler.")
+                s = s.removePrefix("key.keyboard.")
 
                 Bind(
                     ctrl,
@@ -507,10 +507,10 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
             { _, b ->
                 val range = 0..b.remaining.lastIndexOf('+')
                 val left = b.remaining.substring(range)
-                val right = b.remaining.toLowerCase().removeRange(range)
+                val right = b.remaining.lowercase().removeRange(range)
                 Stream.concat(
-                    listOf("ctrl+", "shift+", "alt+").betweenClosedStream(),
-                    bindMap.keys.betweenClosedStream()
+                    listOf("ctrl+", "shift+", "alt+").stream(),
+                    bindMap.keys.stream()
                 ).forEach {
                     if (it.startsWith(right)) b.suggest("$left$it")
                 }
@@ -539,8 +539,8 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
 
     private val bindMap = (InputConstants.Type.KEYSYM.getMap()).mapNotNull {
         val name = it.value.translationKey.also { s ->
-            if (!s.startsWith("key.keyboardHandler")) return@mapNotNull null
-        }.removePrefix("key.keyboardHandler.").updateOrDestroy('.', '-')
+            if (!s.startsWith("key.keyboard")) return@mapNotNull null
+        }.removePrefix("key.keyboard.").replace('.', '-')
 
         Pair(name, Bind.Code(it.value!!))
     }.toMap()

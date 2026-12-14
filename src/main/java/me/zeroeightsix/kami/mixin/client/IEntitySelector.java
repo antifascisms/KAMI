@@ -5,12 +5,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.UUID;
+
 @Mixin(EntitySelector.class)
 public interface IEntitySelector {
-
-    @Accessor
+    @Accessor("playerName")
     String getPlayerName();
-    @Accessor
-    UUID getUuid();
 
+    @Accessor("entityUUID")
+    UUID getUuid();
 }

@@ -25,7 +25,7 @@ object AutoTotem : Module() {
 
     @EventHandler
     val updateListener = Listener<TickEvent.InGame>({ event ->
-        if (mc.screen is ContainerScreen) return@Listener
+        if (mc.gui.screen() is ContainerScreen) return@Listener
         val player = event.player
 
         val offHand = player.offhandItem
@@ -76,14 +76,14 @@ object AutoTotem : Module() {
         if (!slotIsInHotbar) {
             // 'Pick block' the slot we want to retrieve.
             // It will go to the currently selected slot.
-            net.sendPacket(ServerboundPickItemPacket(slot))
+            net.send(ServerboundPickItemPacket(slot))
         } else if (!alreadySelected) {
             // Instantly change the selected slot to the one with the totem in it
-            net.sendPacket(ServerboundSetCarriedItemPacket(slot))
+            net.send(ServerboundSetCarriedItemPacket(slot))
         }
 
         // We now have a totem selected, so swap it with the offhand.
-        net.sendPacket(
+        net.send(
             ServerboundPlayerActionPacket(
                 ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
                 BlockPos.ZERO,
@@ -93,12 +93,12 @@ object AutoTotem : Module() {
 
         if (!slotIsInHotbar) {
             // Swap the leftover back to its original slot
-            net.sendPacket(ServerboundPickItemPacket(slot))
+            net.send(ServerboundPickItemPacket(slot))
         }
 
         if (!alreadySelected) {
             // Move back to the real selected slot
-            net.sendPacket(ServerboundSetCarriedItemPacket(selectedSlot))
+            net.send(ServerboundSetCarriedItemPacket(selectedSlot))
         }
     }
 

@@ -2,49 +2,40 @@ package me.zeroeightsix.kami.mixin.client;
 
 import me.zeroeightsix.kami.mixin.extend.ExtendedInput;
 import net.minecraft.client.player.ClientInput;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-@Mixin(Input.class)
+
+@Mixin(ClientInput.class)
 public class MixinInput implements ExtendedInput {
 
     @Shadow
-    public float movementSideways;
+    public Input keyPresses;
     @Shadow
-    public float movementForward;
-    @Shadow
-    public boolean pressingForward;
-    @Shadow
-    public boolean pressingBack;
-    @Shadow
-    public boolean pressingLeft;
-    @Shadow
-    public boolean pressingRight;
-    @Shadow
-    public boolean jumping;
-    @Shadow
-    public boolean sneaking;
+    protected Vec2 moveVector;
 
     @Override
-    public Input copy() {
-        Input copy = new Input();
-        ((ExtendedInput) copy).update(movementSideways, movementForward, pressingForward, pressingBack, pressingLeft, pressingRight, jumping, sneaking);
+    public ClientInput copy() {
+        ClientInput copy = new ClientInput();
+        ((ExtendedInput) copy).update(keyPresses, moveVector);
         return copy;
     }
 
     @Override
-    public void update(Input from) {
-        this.update(from.leftImpulse, from.forwardImpulse, from.up, from.down, from.left, from.right, from.jumping, from.shiftKeyDown);
+    public void update(ClientInput from) {
+        MixinInput other = (MixinInput) (Object) from;
+        this.update(other.keyPresses, other.moveVector);
     }
 
     @Override
-    public void update(float movementSideways, float movementForward, boolean pressingForward, boolean pressingBack, boolean pressingLeft, boolean pressingRight, boolean jumping, boolean sneaking) {
-        this.forwardImpulse = movementForward;
-        this.leftImpulse = movementSideways;
-        this.up = pressingForward;
-        this.down = pressingBack;
-        this.left = pressingLeft;
-        this.right = pressingRight;
-        this.jumping = jumping;
-        this.shiftKeyDown = sneaking;
+    public void update(Input keyPresses, Vec2 moveVector) {
+        this.keyPresses = keyPresses;
+        this.moveVector = moveVector;
+    }
+
+    @Override
+    public void setMoveVector(Vec2 moveVector) {
+        this.moveVector = moveVector;
     }
 }
