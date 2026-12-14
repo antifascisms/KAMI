@@ -4,6 +4,8 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent
+import me.zeroeightsix.kami.enchantmentLevel
+import me.zeroeightsix.kami.swingHand
 import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.setting.SettingVisibility
 import me.zeroeightsix.kami.target.EntityCategory
@@ -92,8 +94,8 @@ object Aura : Module() {
                 if (living.health <= 0 ||
                     (waitMode == WaitMode.DYNAMIC && entity.hurtTime != 0) ||
                     (player.distanceTo(entity) > hitRange) ||
-                    (!ignoreWalls && !player.canSee(entity) && !canEntityFeetBeSeen(player, entity)) ||
-                    (filterNametags && entity.hasCustomHoverName())
+                    (!ignoreWalls && !player.hasLineOfSight(entity) && !canEntityFeetBeSeen(player, entity)) ||
+                    (filterNametags && entity.hasCustomName())
                 ) {
                     return@forEach
                 }
@@ -110,18 +112,8 @@ object Aura : Module() {
             }
         })
 
-    private fun checkSharpness(stack: ItemStack): Boolean {
-        val enchantments = stack.enchantmentTags
-        for (i in enchantments.indices) {
-            val enchantment = enchantments.getCompound(i)
-            if (enchantment.getInt("id") == 16) { // id of sharpness
-                val lvl = enchantment.getInt("lvl")
-                if (lvl >= 34) return true
-                break // we've already found sharpness; no other enchant will match id == 16
-            }
-        }
-        return false
-    }
+    private fun checkSharpness(stack: ItemStack): Boolean =
+        stack.enchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS) >= 34
 
     private fun attack(player: LocalPlayer, e: Entity, onlyUse32k: Boolean) {
         var holding32k = false
@@ -131,7 +123,7 @@ object Aura : Module() {
         if (switchTo32k && !holding32k) {
             var newSlot = -1
             for (i in 0..8) {
-                val stack = player.inventory?.getStack(i)
+                val stack = player.inventory.getItem(i)
                 if (stack == ItemStack.EMPTY) {
                     continue
                 }
@@ -141,7 +133,7 @@ object Aura : Module() {
                 }
             }
             if (newSlot != -1) {
-                player.inventory?.selectedSlot = newSlot
+                player.inventory.selectedSlot = newSlot
                 holding32k = true
             }
         }
@@ -152,24 +144,24 @@ object Aura : Module() {
             player,
             e
         )
-        player.swing(InteractionHand.MAIN_HAND)
+        player.swingHand(InteractionHand.MAIN_HAND)
     }
 
     private fun canEntityFeetBeSeen(by: LocalPlayer, entityIn: Entity): Boolean {
         val context = ClipContext(
             by.getEyeHeight(by.pose).toDouble().let {
-                by.pos?.add(
+                by.position().add(
                     0.0,
                     it,
                     0.0
                 )
             },
-            entityIn.pos,
+            entityIn.position(),
             ClipContext.Block.COLLIDER,
             ClipContext.Fluid.NONE,
             by
         )
-        return mc.level?.raycast(context)?.type == HitResult.Type.MISS
+        return mc.level?.clip(context)?.type == HitResult.Type.MISS
     }
 
     private enum class WaitMode {

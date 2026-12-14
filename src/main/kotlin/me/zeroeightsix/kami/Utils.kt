@@ -253,3 +253,16 @@ fun itemMatcher(tag: TagKey<Item>) = ItemMatcher { it.`is`(tag) }
 
 // i dont condone python but this is really cool
 operator fun String.times(factor: Int) = this.repeat(factor)
+
+/** Swings [hand] client-side using the held item's attack animation (26.x has no separate swing packet). */
+fun net.minecraft.world.entity.LivingEntity.swingHand(hand: net.minecraft.world.InteractionHand) {
+    swing(hand, getItemInHand(hand).attackAnimation, false)
+}
+
+/** Level of the enchantment identified by [key] on this stack, or 0. Works without registry access. */
+fun net.minecraft.world.item.ItemStack.enchantmentLevel(
+    key: net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment>
+): Int {
+    val enchants = get(net.minecraft.core.component.DataComponents.ENCHANTMENTS) ?: return 0
+    return enchants.entrySet().firstOrNull { it.key.`is`(key) }?.intValue ?: 0
+}

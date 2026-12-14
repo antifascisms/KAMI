@@ -1,5 +1,6 @@
 package me.zeroeightsix.kami.feature.module
 
+import me.zeroeightsix.kami.swingHand
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
@@ -128,7 +129,7 @@ object Scaffold : Module() {
             InteractionHand.MAIN_HAND,
             BlockHitResult(solid.asVec + 0.5 + side.normal.asVec3d / 2.0, side, solid, false)
         )
-        Wrapper.getPlayer().swing(InteractionHand.MAIN_HAND)
+        Wrapper.getPlayer().swingHand(InteractionHand.MAIN_HAND)
         mc.itemUseCooldown = 4
     }
 
