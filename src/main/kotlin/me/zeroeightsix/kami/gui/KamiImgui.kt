@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import imgui.ImFont
 import imgui.ImFontConfig
+import imgui.ImDrawData
 import imgui.ImGui
 import imgui.flag.ImGuiBackendFlags
 import imgui.flag.ImGuiConfigFlags
@@ -260,18 +261,20 @@ object KamiImgui {
         val renderState = (graphics as IGuiGraphicsExtractor).guiRenderState
         val guiW = graphics.guiWidth()
         val guiH = graphics.guiHeight()
+        val vertSize = ImDrawData.sizeOfImDrawVert()
+        val idxSize = ImDrawData.sizeOfImDrawIdx()
 
         for (n in 0 until drawData.cmdListsCount) {
-            val vtx = drawData.getCmdListVtxBufferData(n).order(ByteOrder.nativeOrder())
-            val idx = drawData.getCmdListIdxBufferData(n).order(ByteOrder.nativeOrder())
+            // Note: imgui-java hands out ONE shared static buffer for both vertex and index data,
+            // so the vertices must be fully read before the index buffer is requested.
             val vtxCount = drawData.getCmdListVtxBufferSize(n)
-            val idxCount = drawData.getCmdListIdxBufferSize(n)
+            val vtx = drawData.getCmdListVtxBufferData(n).order(ByteOrder.nativeOrder())
 
-            // ImDrawVert: pos (2f), uv (2f), col (u32 ABGR) = 20 bytes
+            // ImDrawVert: pos (2f), uv (2f), col (u32 ABGR)
             val verts = FloatArray(vtxCount * 4)
             val cols = IntArray(vtxCount)
             for (v in 0 until vtxCount) {
-                val base = v * 20
+                val base = v * vertSize
                 verts[v * 4] = vtx.getFloat(base) * inv
                 verts[v * 4 + 1] = vtx.getFloat(base + 4) * inv
                 verts[v * 4 + 2] = vtx.getFloat(base + 8)
@@ -283,8 +286,12 @@ object KamiImgui {
                 val a = (abgr ushr 24) and 0xFF
                 cols[v] = (a shl 24) or (r shl 16) or (g shl 8) or b
             }
-            // ImDrawIdx is 16 bit by default
-            val allIndices = IntArray(idxCount) { (idx.getShort(it * 2).toInt() and 0xFFFF) }
+
+            val idxCount = drawData.getCmdListIdxBufferSize(n)
+            val idx = drawData.getCmdListIdxBufferData(n).order(ByteOrder.nativeOrder())
+            val allIndices = IntArray(idxCount) {
+                if (idxSize == 4) idx.getInt(it * 4) else idx.getShort(it * 2).toInt() and 0xFFFF
+            }
 
             for (cmd in 0 until drawData.getCmdListCmdBufferSize(n)) {
                 val elemCount = drawData.getCmdListCmdBufferElemCount(n, cmd)
