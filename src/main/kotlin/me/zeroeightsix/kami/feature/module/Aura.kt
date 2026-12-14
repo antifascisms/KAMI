@@ -5,7 +5,7 @@ import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.enchantmentLevel
-import me.zeroeightsix.kami.swingHand
+import me.zeroeightsix.kami.attackSwing
 import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.setting.SettingVisibility
 import me.zeroeightsix.kami.target.EntityCategory
@@ -144,7 +144,7 @@ object Aura : Module() {
             player,
             e
         )
-        player.swingHand(InteractionHand.MAIN_HAND)
+        player.attackSwing()
     }
 
     private fun canEntityFeetBeSeen(by: LocalPlayer, entityIn: Entity): Boolean {

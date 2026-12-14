@@ -223,12 +223,24 @@ object KamiImgui {
     ) : GuiElementRenderState {
         override fun buildVertices(vertexConsumer: VertexConsumer) {
             // GUI pipelines draw quads; emit each triangle as a degenerate quad (a, b, c, c).
+            // The GUI pipelines cull back faces. Vanilla emits GUI quads as (x0,y0),(x0,y1),(x1,y1),(x1,y0), i.e. with a
+            // negative screen-space (y-down) cross product, while imgui's winding varies per triangle (most of its fills
+            // come out the other way round), so normalise every triangle to vanilla's front-facing winding.
             var i = 0
             while (i + 2 < indices.size) {
-                vertex(vertexConsumer, indices[i])
-                vertex(vertexConsumer, indices[i + 1])
-                vertex(vertexConsumer, indices[i + 2])
-                vertex(vertexConsumer, indices[i + 2])
+                val a = indices[i]
+                var b = indices[i + 1]
+                var c = indices[i + 2]
+                val ax = vertices[a * 4]
+                val ay = vertices[a * 4 + 1]
+                val cross = (vertices[b * 4] - ax) * (vertices[c * 4 + 1] - ay) - (vertices[b * 4 + 1] - ay) * (vertices[c * 4] - ax)
+                if (cross > 0f) {
+                    val t = b; b = c; c = t
+                }
+                vertex(vertexConsumer, a)
+                vertex(vertexConsumer, b)
+                vertex(vertexConsumer, c)
+                vertex(vertexConsumer, c)
                 i += 3
             }
         }

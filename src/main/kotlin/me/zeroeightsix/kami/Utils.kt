@@ -256,9 +256,22 @@ fun itemMatcher(tag: TagKey<Item>) = ItemMatcher { it.`is`(tag) }
 // i dont condone python but this is really cool
 operator fun String.times(factor: Int) = this.repeat(factor)
 
-/** Swings [hand] client-side using the held item's attack animation (26.x has no separate swing packet). */
+/**
+ * Swings [hand] for an item/block interaction (placing, using), like vanilla does after a predicted interaction:
+ * the swing is client-side only; the server infers it from the interaction packet.
+ */
 fun net.minecraft.world.entity.LivingEntity.swingHand(hand: net.minecraft.world.InteractionHand) {
-    swing(hand, getItemInHand(hand).attackAnimation, false)
+    swing(hand, getItemInHand(hand).interactAnimation, false)
+}
+
+/**
+ * Swings the main hand for an attack (hitting an entity or punching a block), exactly like vanilla's `startAttack`:
+ * the arm swings and a [net.minecraft.network.protocol.game.ServerboundPunchPacket] is sent. Without the punch packet
+ * the attack looks like it had no swing to the server (and to anticheats).
+ */
+fun net.minecraft.client.player.LocalPlayer.attackSwing() {
+    swing(net.minecraft.world.InteractionHand.MAIN_HAND, mainHandItem.attackAnimation, false)
+    connection.send(net.minecraft.network.protocol.game.ServerboundPunchPacket.INSTANCE)
 }
 
 /** Level of the enchantment identified by [key] on this stack, or 0. Works without registry access. */

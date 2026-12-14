@@ -1,6 +1,6 @@
 package me.zeroeightsix.kami.feature.module
 
-import me.zeroeightsix.kami.swingHand
+import me.zeroeightsix.kami.attackSwing
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import java.io.File
 import java.io.IOException
@@ -175,7 +175,7 @@ object Notebot : Module() {
                         it.send(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, blockPos, direction))
                         it.send(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, blockPos, direction))
                     }
-                    player.swingHand(InteractionHand.MAIN_HAND)
+                    player.attackSwing()
                     mc.itemUseCooldown = 4
                 } else {
                     // Pause song
