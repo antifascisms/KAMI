@@ -3,7 +3,7 @@
 [![Issues](https://img.shields.io/github/issues/zeroeightysix/kami.svg)](https://github.com/zeroeightysix/kami/issues)
 [![Discord](https://img.shields.io/badge/chat-on%20discord-brightgreen.svg)](http://discord.gg/9hvwgeg)
 
-## A 1.16.5 Minecraft utility mod for anarchy servers.
+## A Minecraft 26.3 (Fabric) utility mod for anarchy servers.
 
 ## Preview
 
@@ -67,9 +67,13 @@ If you get a 404 error after following step 3, you're not logged in to GitHub.
 
 ## Building
 
+Requires JDK 25.
+
 1. Download or clone the KAMI repository.
-2. Run `gradle build`
-3. The built jar is in `build/libs/`. There are 2 jars, pick the in the format of `KAMI-version.jar`, not `KAMI-version-shadow.jar`.
+2. Run `./gradlew build`
+3. The built jar is in `build/libs/`. Pick `kami-<version>.jar`, not the `-sources` jar. Dependencies are nested inside it (jar-in-jar).
+
+To launch a development client, run `./gradlew runClient`.
 
 
 ## Thank you
