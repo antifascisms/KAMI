@@ -49,11 +49,11 @@ object AutoGG : Module() {
     private val listener = Listener({ event: PacketEvent.Receive ->
         if (lastUpdate + updateLimit <= System.currentTimeMillis() &&
             event.packet is ClientboundSystemChatPacket &&
-            event.packet.sender == emptyUuid
+            !event.packet.overlay
         ) {
-            val chatMessage = event.packet.message.string
+            val chatMessage = event.packet.content.string
             if (triggers.any { chatMessage.contains(it, ignoreCase = false) }) {
-                mc.player?.sendChatMessage(ggMessage.toString())
+                mc.connection?.sendChat(ggMessage.toString())
                 lastUpdate = System.currentTimeMillis()
             }
         }

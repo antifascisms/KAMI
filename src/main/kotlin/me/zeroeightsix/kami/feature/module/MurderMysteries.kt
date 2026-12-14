@@ -6,16 +6,12 @@ import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.util.text
-import net.minecraft.world.item.AxeItem
-import net.minecraft.world.item.HoeItem
 import net.minecraft.world.item.Items
-import net.minecraft.world.item.PickaxeItem
-import net.minecraft.world.item.ShearsItem
-import net.minecraft.world.item.ShovelItem
-import net.minecraft.world.item.SwordItem
-import net.minecraft.nbt.Tag.AQUA
-import net.minecraft.nbt.Tag.GOLD
-import net.minecraft.nbt.Tag.RED
+import net.minecraft.tags.ItemTags
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.ChatFormatting.AQUA
+import net.minecraft.ChatFormatting.GOLD
+import net.minecraft.ChatFormatting.RED
 @Module.Info(
     name = "MurderMysteries",
     category = Module.Category.MISC,
@@ -81,47 +77,45 @@ object MurderMysteries : Module() {
                 if (otherPlayer == player) return@forEach
 
                 // Check for weaponly items (swords, axes)s
-                otherPlayer.allSlots.forEach { itemStack ->
-                    if ((weaponItems && (itemStack.item is AxeItem || itemStack.item is SwordItem)) ||
+                EquipmentSlot.entries.map { slot -> otherPlayer.getItemBySlot(slot) }.filterNot { s -> s.isEmpty }.forEach { itemStack ->
+                    if ((weaponItems && (itemStack.`is`(ItemTags.AXES) || itemStack.`is`(ItemTags.SWORDS))) ||
                         (innocuousItems && (itemStack.item in innocentItemsList)) ||
                         (
                             toolItems && (
-                                itemStack.item is ShovelItem || itemStack.item is PickaxeItem ||
-                                    itemStack.item is HoeItem || itemStack.item is ShearsItem
+                                itemStack.`is`(ItemTags.SHOVELS) || itemStack.`is`(ItemTags.PICKAXES) ||
+                                    itemStack.`is`(ItemTags.HOES) || itemStack.`is`(Items.SHEARS)
                                 ) &&
                                 !(itemStack.item == Items.WOODEN_SHOVEL && ignoreWoodenShovel)
                             )
                     ) {
                         lastUpdate = System.currentTimeMillis()
-                        player.sendMessage(
+                        player.sendSystemMessage(
                             text {
                                 +"[MurderMysteries] "
                                 +otherPlayer.displayName.string(AQUA)
                                 +" is the "
                                 +"murderer"(RED)
                                 +"! Wields "
-                                +itemStack.item.name.string(GOLD)
+                                +itemStack.hoverName.string(GOLD)
                                 +"!"
-                            },
-                            false
+                            }
                         )
-                        if (announceMode) player.sendChatMessage("${otherPlayer.displayName.string} is the murderer! They have ${itemStack.item.name.string}.")
+                        if (announceMode) mc.connection?.sendChat("${otherPlayer.displayName.string} is the murderer! They have ${itemStack.hoverName.string}.")
                     }
 
                     // Check for items the detective or innocent players could use to stop them murderer
                     if (detectiveItems && itemStack.item in detectiveItemsList) {
                         lastUpdate = System.currentTimeMillis()
-                        player.sendMessage(
+                        player.sendSystemMessage(
                             text {
                                 +"[MurderMysteries] "
                                 +otherPlayer.displayName.string(AQUA)
                                 +" has "
-                                +itemStack.item.name.string(GOLD)
+                                +itemStack.hoverName.string(GOLD)
                                 +"!"
-                            },
-                            false
+                            }
                         )
-                        if (announceMode) player.sendChatMessage("${otherPlayer.displayName.string} has ${itemStack.item.name.string}!")
+                        if (announceMode) mc.connection?.sendChat("${otherPlayer.displayName.string} has ${itemStack.hoverName.string}!")
                     }
                 }
             }

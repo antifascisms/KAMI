@@ -10,7 +10,8 @@ import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.multiplayer.resolver.ServerAddress
 import kotlin.math.floor
 @Module.Info(
     name = "AutoReconnect",
@@ -49,40 +50,26 @@ object AutoReconnect : Module() {
     private class KamiDisconnectedScreen(disconnected: DisconnectedScreen) : DisconnectedScreen(
         (disconnected as IDisconnectedScreen).parent,
         disconnected.title,
-        (disconnected as IDisconnectedScreen).reason
+        (disconnected as IDisconnectedScreen).details
     ) {
-        private val parent: Screen
+        private val parent: Screen = (disconnected as IDisconnectedScreen).parent
         var millis = seconds.toLong() * 1000
-        var cTime: Long
+        var cTime: Long = System.currentTimeMillis()
 
         override fun tick() {
-            if (millis <= 0) mc.gui.setScreen(
-                ConnectScreen(
-                    parent,
-                    mc,
-                    if (cServer == null) mc.currentServer else cServer
-                )
-            )
+            if (millis <= 0) {
+                val server = cServer ?: mc.currentServer ?: return
+                ConnectScreen.startConnecting(parent, mc, ServerAddress.parseString(server.ip), server, false, null)
+            }
         }
 
-        override fun render(matrices: PoseStack?, mouseX: Int, mouseY: Int, partialTicks: Float) {
-            super.runTick(matrices, mouseX, mouseY, partialTicks)
-            val a = System.currentTimeMillis()
-            millis -= (a - cTime).toInt()
-            cTime = a
+        override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+            super.extractRenderState(graphics, mouseX, mouseY, a)
+            val now = System.currentTimeMillis()
+            millis -= (now - cTime).toInt()
+            cTime = now
             val s = "Reconnecting in " + 0.0.coerceAtLeast(floor(millis.toDouble() / 100) / 10) + "s"
-            textRenderer.drawShadow(
-                matrices,
-                s,
-                width / 2 - textRenderer.width(s) / 2.toFloat(),
-                height - 16.toFloat(),
-                0xffffff
-            )
-        }
-
-        init {
-            cTime = System.currentTimeMillis()
-            parent = (disconnected as IDisconnectedScreen).parent
+            graphics.text(font, s, width / 2 - font.width(s) / 2, height - 16, -1, true)
         }
     }
 }
