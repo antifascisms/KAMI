@@ -1,0 +1,13 @@
+{
+    "required": false,
+    "minVersion": "0.8",
+    "compatibilityLevel": "JAVA_21",
+    "package": "me.zeroeightsix.kami.mixin.baritone",
+    "plugin": "me.zeroeightsix.kami.mixin.baritone.BaritoneMixinPlugin",
+    "client": [
+        "MixinComeCommand"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    }
+}
