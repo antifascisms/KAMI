@@ -7,7 +7,6 @@ import me.zeroeightsix.kami.gui.ImguiDSL.child
 import me.zeroeightsix.kami.gui.ImguiDSL.imgui
 import me.zeroeightsix.kami.gui.ImguiDSL.menuItem
 import me.zeroeightsix.kami.gui.text.CompiledText
-
 val modulesVariable = object : CompiledText.StringVariable(
     "modules",
     true,

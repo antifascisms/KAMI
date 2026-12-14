@@ -5,7 +5,6 @@ import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.EventHook
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TargetEntityEvent
-
 @Module.Info(
     name = "NoEntityTrace",
     category = Module.Category.MISC,
@@ -22,7 +21,7 @@ object NoEntityTrace : Module() {
     @EventHandler
     val targetListener = Listener(
         EventHook<TargetEntityEvent> {
-            if (traceMode == TraceMode.STATIC || mc.interactionManager?.isBreakingBlock == true)
+            if (traceMode == TraceMode.STATIC || mc.gameMode?.isDestroying == true)
                 it.trace = null
         }
     )

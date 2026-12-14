@@ -4,40 +4,40 @@ package me.zeroeightsix.kami.event
 
 import java.util.function.Predicate
 import me.zeroeightsix.kami.mc
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.client.gui.hud.ClientBossBar
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.network.AbstractClientPlayerEntity
-import net.minecraft.client.network.ClientPlayerEntity
-import net.minecraft.client.render.Camera
-import net.minecraft.client.render.LightmapTextureManager
-import net.minecraft.client.util.Window
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.entity.Entity
-import net.minecraft.entity.MovementType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.network.Packet
-import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket
-import net.minecraft.text.Text
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Matrix4f
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
-import net.minecraft.world.chunk.Chunk
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.gui.components.LerpingBossEvent
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.player.AbstractClientPlayer
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.client.Camera
+import net.minecraft.client.renderer.LightTexture
+import com.mojang.blaze3d.platform.Window
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.MoverType
+import net.minecraft.world.entity.player.Player
+import net.minecraft.network.protocol.Packet
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket
+import net.minecraft.network.chat.Component
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.core.Direction
+import org.joml.Matrix4f
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.chunk.ChunkAccess
 
 class AddCollisionBoxToListEvent(
     val block: Block,
     val state: BlockState,
-    val world: World,
+    val world: Level,
     val pos: BlockPos,
-    val entityBox: Box,
-    val collidingBoxes: MutableList<Box>,
+    val entityBox: AABB,
+    val collidingBoxes: MutableList<AABB>,
     val entity: Entity,
     val isBool: Boolean
 ) : KamiEvent()
@@ -46,7 +46,7 @@ class ApplyFogEvent : KamiEvent()
 
 class BindEvent(val key: Int, val scancode: Int, val i: Int) : KamiEvent() {
     val pressed = i != 0
-    val ingame = mc.currentScreen == null
+    val ingame = mc.screen == null
 }
 
 class CharTypedEvent(val char: Char) : KamiEvent()
@@ -55,12 +55,12 @@ class CameraHurtEvent(val tickDelta: Float) : KamiEvent()
 
 class CanBeControlledEvent(val entity: Entity, var canBeSteered: Boolean?) : KamiEvent()
 
-open class ChunkEvent private constructor(val chunk: Chunk?) : KamiEvent() {
-    class Load(chunk: Chunk?, val packet: ChunkDataS2CPacket) : ChunkEvent(chunk)
-    class Unload(chunk: Chunk?) : ChunkEvent(chunk)
+open class ChunkEvent private constructor(val chunk: ChunkAccess?) : KamiEvent() {
+    class Load(chunk: ChunkAccess?, val packet: ClientboundLevelChunkWithLightPacket) : ChunkEvent(chunk)
+    class Unload(chunk: ChunkAccess?) : ChunkEvent(chunk)
 }
 
-class ClipAtLedgeEvent(val player: PlayerEntity, var clip: Boolean? = null) : KamiEvent()
+class ClipAtLedgeEvent(val player: Player, var clip: Boolean? = null) : KamiEvent()
 
 class CloseScreenInPortalEvent(val screen: Screen?) : KamiEvent()
 
@@ -81,7 +81,7 @@ class EntityJoinWorldEvent(val id: Int, val entity: Entity) : KamiEvent()
 
 class EntityVelocityMultiplierEvent(val entity: Entity?, var multiplier: Float) : KamiEvent()
 
-class MoveEntityFluidEvent(val entity: Entity, var movement: Vec3d) : KamiEvent()
+class MoveEntityFluidEvent(val entity: Entity, var movement: Vec3) : KamiEvent()
 
 open class PacketEvent(val packet: Packet<*>) : KamiEvent() {
 
@@ -93,11 +93,11 @@ class PlayerAttackBlockEvent(val position: BlockPos, val facing: Direction)
 
 class PlayerAttackEntityEvent(val entity: Entity) : KamiEvent()
 
-class PlayerMoveEvent(val type: MovementType, val vec: Vec3d) : KamiEvent()
+class PlayerMoveEvent(val type: MoverType, val vec: Vec3) : KamiEvent()
 
 open class RenderBossBarEvent : KamiEvent() {
-    class GetIterator(var iterator: Iterator<ClientBossBar>) : RenderBossBarEvent()
-    class GetText(val bossBar: ClientBossBar, var text: Text) : RenderBossBarEvent()
+    class GetIterator(var iterator: Iterator<LerpingBossEvent>) : RenderBossBarEvent()
+    class GetText(val bossBar: LerpingBossEvent, var text: Component) : RenderBossBarEvent()
     class Spacing(var spacing: Int) : RenderBossBarEvent()
 }
 
@@ -106,9 +106,9 @@ open class RenderEvent private constructor(private val stage: Stage) : KamiEvent
         WORLD, SCREEN
     }
 
-    class World(
+    class Level(
         val tickDelta: Float,
-        val matrixStack: MatrixStack,
+        val matrixStack: PoseStack,
         val projection: Matrix4f
     ) :
         RenderEvent(Stage.WORLD) {
@@ -121,13 +121,13 @@ open class RenderEvent private constructor(private val stage: Stage) : KamiEvent
 
 class RenderGuiEvent(
     val window: Window,
-    val matrixStack: MatrixStack
+    val matrixStack: PoseStack
 ) : KamiEvent()
 
-class RenderPlayerNametagEvent(val entity: AbstractClientPlayerEntity) : KamiEvent()
+class RenderPlayerNametagEvent(val entity: AbstractClientPlayer) : KamiEvent()
 
 class RenderWeatherEvent(
-    val manager: LightmapTextureManager,
+    val manager: LightTexture,
     val f: Float,
     val d: Double,
     val e: Double,
@@ -142,9 +142,9 @@ open class ScreenEvent(var screen: Screen?) : KamiEvent() {
 
 class TargetEntityEvent(
     val entity: Entity,
-    val vec3d: Vec3d,
-    val vec3d2: Vec3d,
-    val box: Box,
+    val vec3d: Vec3,
+    val vec3d2: Vec3,
+    val box: AABB,
     val predicate: Predicate<Entity>,
     val d: Double,
     var trace: EntityHitResult?
@@ -155,7 +155,7 @@ open class TickEvent private constructor() : KamiEvent() {
      * This exists because many listeners for TickEvents will perform player null checks.
      * This event is ensured to only fire when the player and world is not null.
      */
-    class InGame(val player: ClientPlayerEntity, val world: ClientWorld) : TickEvent()
+    class InGame(val player: LocalPlayer, val world: ClientLevel) : TickEvent()
 
     /**
      * @see InGame
@@ -165,7 +165,7 @@ open class TickEvent private constructor() : KamiEvent() {
 
 class CameraUpdateEvent(
     val camera: Camera,
-    val area: BlockView?,
+    val area: BlockGetter?,
     val focusedEntity: Entity?,
     val thirdPerson: Boolean,
     val inverseView: Boolean,

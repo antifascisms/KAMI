@@ -13,7 +13,6 @@ import me.zeroeightsix.kami.gui.ImguiDSL.menuItem
 import me.zeroeightsix.kami.mixin.extend.disableCaching
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.guiService
-
 @FindFeature
 object EnabledWidgets : Feature, Listenable {
 

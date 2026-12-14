@@ -5,7 +5,6 @@ import java.lang.reflect.AnnotatedParameterizedType
 import java.lang.reflect.AnnotatedType
 import java.lang.reflect.Field
 import kotlin.reflect.KMutableProperty
-
 object KotlinTypeMagic {
     @JvmStatic
     fun getKotlinAnnotatedType(pojo: Any, setting: Field): AnnotatedType {

@@ -3,13 +3,12 @@ package me.zeroeightsix.kami.feature.command
 import com.mojang.brigadier.CommandDispatcher
 import me.zeroeightsix.kami.feature.FullFeature
 import me.zeroeightsix.kami.util.text
-import net.minecraft.command.CommandSource
-import net.minecraft.util.Formatting
-import net.minecraft.util.Formatting.GOLD
-import net.minecraft.util.Formatting.YELLOW
-
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.ChatFormatting
+import net.minecraft.ChatFormatting.GOLD
+import net.minecraft.ChatFormatting.YELLOW
 object ToggleCommand : Command() {
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("toggle") {
             argument("feature", FeatureArgumentType.fullFeature()) {
                 does { ctx ->
@@ -19,7 +18,7 @@ object ToggleCommand : Command() {
                         +"Toggled feature "
                         +f.name(YELLOW)
                         +", now "
-                        +(if (f.enabled) "ON" else "OFF")(if (f.enabled) Formatting.GREEN else Formatting.RED)
+                        +(if (f.enabled) "ON" else "OFF")(if (f.enabled) ChatFormatting.GREEN else ChatFormatting.RED)
                     }
                     0
                 }

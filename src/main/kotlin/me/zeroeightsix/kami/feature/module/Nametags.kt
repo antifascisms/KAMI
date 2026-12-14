@@ -16,34 +16,33 @@ import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.target.EntityCategory
 import me.zeroeightsix.kami.target.EntitySupplier
 import me.zeroeightsix.kami.util.VectorMath
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.font.TextRenderer
-import net.minecraft.client.render.BufferBuilder
-import net.minecraft.client.render.BufferRenderer
-import net.minecraft.client.render.DiffuseLighting
-import net.minecraft.client.render.OverlayTexture.DEFAULT_UV
-import net.minecraft.client.render.Tessellator
-import net.minecraft.client.render.VertexFormats
-import net.minecraft.client.render.item.ItemRenderer
-import net.minecraft.client.render.model.json.ModelTransformation
-import net.minecraft.client.texture.SpriteAtlasTexture
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.client.util.math.Vector4f
-import net.minecraft.entity.Entity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.text.LiteralText
-import net.minecraft.text.StringVisitable
-import net.minecraft.text.TranslatableText
-import net.minecraft.util.Formatting
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.Matrix4f
-import net.minecraft.util.registry.Registry
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
+import com.mojang.blaze3d.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.BufferUploader
+import com.mojang.blaze3d.platform.Lighting
+import net.minecraft.client.renderer.texture.OverlayTexture.DEFAULT_UV
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import net.minecraft.client.renderer.entity.ItemRenderer
+import net.minecraft.client.renderer.block.model.ItemTransforms
+import net.minecraft.client.renderer.texture.TextureAtlas
+import com.mojang.blaze3d.vertex.PoseStack
+import org.joml.Vector4f
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FormattedText
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.resources.Identifier
+import net.minecraft.util.Mth
+import org.joml.Matrix4f
+import net.minecraft.core.Registry
 import org.lwjgl.opengl.GL11
 import java.util.Optional
 import kotlin.math.roundToInt
-
 @Info(
     name = "Nametags",
     description = "Draws detailed nametags above entities",
@@ -69,22 +68,22 @@ object Nametags : Module() {
 
     @EventHandler
     val worldRenderListener = Listener<RenderEvent.World>({ event ->
-        val scale = MinecraftClient.getInstance().window.calculateScaleFactor(
-            MinecraftClient.getInstance().options.guiScale,
-            MinecraftClient.getInstance().forcesUnicodeFont()
+        val scale = Minecraft.getInstance().window.calculateScale(
+            Minecraft.getInstance().options.guiScale,
+            Minecraft.getInstance().isEnforceUnicode()
         ).toFloat()
 
         val camera = mc.gameRenderer?.camera!!
-        val model = event.matrixStack.peek().model
-        val cameraNegated = camera.pos.negate()
+        val model = event.matrixStack.last().model
+        val cameraNegated = camera.pos.reverse()
         renderQueue = targets.targets.mapNotNull { (entity, properties) ->
-            val interpolated = entity.getInterpolatedPos(event.tickDelta)
+            val interpolated = entity.getInterpolatedPos(event.frameTime)
             VectorMath.project3Dto2D(
                 cameraNegated.add(interpolated.add(0.0, entity.getEyeHeight(entity.pose).toDouble() + 0.5, 0.0)),
                 model,
                 event.projection
             )?.let { p ->
-                Triple(entity, Vector4f(p.x / scale, (mc.window.scaledHeight - p.y / scale), p.z, p.w), properties)
+                Triple(entity, Vector4f(p.x / scale, (mc.window.guiScaledHeight - p.y / scale), p.z, p.w()), properties)
             }
         }
     })
@@ -99,38 +98,38 @@ object Nametags : Module() {
         // The 'reference width' for the health indicator
         // This is the width subtracted from the health bar's width instead of the actual health being rendered, for consistency
         // It is scaled down, so we divide by 2.
-        val fHWidth = mc.textRenderer.getWidth("36") / 2f
+        val fHWidth = mc.font.getWidth("36") / 2f
 
-        val bufferBuilder = Tessellator.getInstance().buffer
-        val matrix = it.matrixStack.peek().model
+        val bufferBuilder = Tesselator.getInstance().buffer
+        val matrix = it.matrixStack.last().model
         renderQueue?.forEach { (entity, pos, properties) ->
             val text = entity.displayName.string
-            val width = mc.textRenderer.getWidth(text)
+            val width = mc.font.getWidth(text)
             val colour = properties.colour.asARGB()
 
             // When rendering text, the coordinate passed is the top-left of where the text will be rendered.
             // We want everything to be rendered 'above' the 2D position (consistent scaling), so we subtract the font height.
-            var y = pos.y - mc.textRenderer.fontHeight
+            var y = pos.y - mc.font.fontHeight
 
             // We draw bottom-to-top to easily shift the y coordinate based on what does get rendered and what not.
             // If we drew top-to-bottom, we'd first have to calculate the height of all elements before being able to render them,
             // As the y coordinate would have to be shifted all the way up first.
             // This explains the weird ordering of rendered elements.
-            if (properties.distance && !pos.w.isNaN()) {
+            if (properties.distance && !pos.w().isNaN()) {
                 it.matrixStack.matrix {
-                    y -= (mc.textRenderer.fontHeight) / 2f
-                    // `pos.w` is the distance of the world coordinate to the near plane (projection distance).
+                    y -= (mc.font.fontHeight) / 2f
+                    // `pos.w()` is the distance of the world coordinate to the near plane (projection distance).
                     // It's not the same distance as that of the entity to the player, but it's close enough and saves us some calculations.
                     // It has the side effect of the distance changing as the player rotates their camera.
-                    val distText = "${pos.w.roundToInt()}m"
-                    val distW = mc.textRenderer.getWidth(distText) / 4f
+                    val distText = "${pos.w().roundToInt()}m"
+                    val distW = mc.font.getWidth(distText) / 4f
                     it.matrixStack.translate(
                         pos.x.toDouble() - distW,
-                        (y + mc.textRenderer.fontHeight).toDouble(),
+                        (y + mc.font.fontHeight).toDouble(),
                         0.0
                     )
                     it.matrixStack.scale(0.5f, 0.5f, 0f)
-                    mc.textRenderer.drawWithShadow(it.matrixStack, distText, 0f, 0f, properties.colour.asARGB())
+                    mc.font.drawShadow(it.matrixStack, distText, 0f, 0f, properties.colour.asARGB())
                 }
             }
 
@@ -141,7 +140,7 @@ object Nametags : Module() {
                     bufferBuilder,
                     width,
                     pos,
-                    y + mc.textRenderer.fontHeight,
+                    y + mc.font.fontHeight,
                     matrix,
                     fHWidth,
                     entity,
@@ -151,8 +150,8 @@ object Nametags : Module() {
             }
 
             // Draw the nametag itself
-            mc.textRenderer.drawWithShadow(it.matrixStack, text, pos.x - width / 2, y, colour)
-            y -= mc.textRenderer.fontHeight
+            mc.font.drawShadow(it.matrixStack, text, pos.x - width / 2, y, colour)
+            y -= mc.font.fontHeight
 
             properties.items.renderer(it, pos, y, properties.colour.a, colour, entity)
         }
@@ -167,13 +166,13 @@ object Nametags : Module() {
         matrix: Matrix4f?,
         fHWidth: Float,
         entity: LivingEntity,
-        matrices: MatrixStack,
+        matrices: PoseStack,
         colour: Colour
     ) {
         with(bufferBuilder) {
             val xOffset = -width / 2
             val x = pos.x + xOffset
-            val z = pos.w
+            val z = pos.w()
             fun fill(r: Float, g: Float, b: Float, a: Float, width: Float, height: Float = 2f) {
                 vertex(matrix, x, y + height, z).color(r, g, b, a).next()
                 vertex(matrix, x + width, y + height, z).color(r, g, b, a).next()
@@ -190,7 +189,7 @@ object Nametags : Module() {
             // We never want the bar width to be extremely small, so we limit it to being as big as the health text.
             val barWidth = (width.toFloat() - fHWidth).coerceAtLeast(fHWidth) - 1
 
-            begin(GL11.GL_QUADS, VertexFormats.POSITION_COLOR)
+            begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR)
             fill(0f, 0f, 0f, colour.a * 0.5f, barWidth, 2.5f)
             fill(1f, 0f, 0f, colour.a * 0.7f, barWidth * (entity.health / entity.maxHealth))
             if (absorption > 0) {
@@ -198,7 +197,7 @@ object Nametags : Module() {
             }
             end()
 
-            BufferRenderer.draw(this)
+            BufferUploader.draw(this)
             RenderSystem.enableTexture()
             RenderSystem.disableBlend()
 
@@ -209,8 +208,8 @@ object Nametags : Module() {
 
                 // To align the center baseline with the health bar
                 // Divisions: center and scale
-                val textY = -mc.textRenderer.fontHeight / 2f / 2f
-                mc.textRenderer.drawWithShadow(
+                val textY = -mc.font.fontHeight / 2f / 2f
+                mc.font.drawShadow(
                     matrices,
                     "${(entity.health + absorption).roundToInt()}",
                     0f,
@@ -232,12 +231,12 @@ object Nametags : Module() {
             NONE({ _, _, _, _, _, _ -> Unit }),
             JUST_ITEMS({ event, pos, y, alpha, colour, entity ->
                 val item = mc.itemRenderer
-                val equipped = entity.itemsEquipped.filter { !it.isEmpty }
+                val equipped = entity.allSlots.filter { !it.isEmpty }
 
-                val immediate = mc.bufferBuilders.entityVertexConsumers
+                val immediate = mc.renderBuffers().entityVertexConsumers
 
-                mc.textureManager.bindTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE)
-                mc.textureManager.getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE)!!.setFilter(false, false)
+                mc.textureManager.bindTexture(TextureAtlas.LOCATION_BLOCKS)
+                mc.textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS)!!.setFilter(false, false)
 
                 RenderSystem.enableRescaleNormal()
                 RenderSystem.enableAlphaTest()
@@ -252,16 +251,16 @@ object Nametags : Module() {
                     event.matrixStack.translate(-(equipped.size) / 2.0, 0.0, 0.0)
 
                     equipped.forEach {
-                        val model = item.getHeldItemModel(it, null, null)
+                        val model = item.getModel(it, null, null)
 
                         val bl: Boolean = !model.isSideLit
                         if (bl) {
-                            DiffuseLighting.disableGuiDepthLighting()
+                            Lighting.setupForFlatItems()
                         }
 
                         item.renderItem(
                             it,
-                            ModelTransformation.Mode.GUI,
+                            ItemTransforms.TransformType.GUI,
                             false,
                             event.matrixStack,
                             immediate,
@@ -272,7 +271,7 @@ object Nametags : Module() {
                         immediate.draw()
 
                         if (bl) {
-                            DiffuseLighting.enableGuiDepthLighting()
+                            Lighting.setupFor3DItems()
                         }
 
                         event.matrixStack.translate(1.0, 0.0, 0.0)
@@ -298,7 +297,7 @@ object Nametags : Module() {
             ITEMS_AND_ENCHANTS({ event, pos, y, alpha, colour, entity ->
                 JUST_ITEMS.renderer(event, pos, y, alpha, colour, entity)
                 val y = y - 16 // Items are 16 pixels in size, we're going to draw enchantments above them.
-                val equipped = entity.itemsEquipped.filter { !it.isEmpty }
+                val equipped = entity.allSlots.filter { !it.isEmpty }
 
                 event.matrixStack.matrix {
                     event.matrixStack.translate(
@@ -309,19 +308,19 @@ object Nametags : Module() {
                     event.matrixStack.scale(0.5f, 0.5f, 1f)
 
                     equipped.forEach {
-                        val enchantments = it.enchantments
+                        val enchantments = it.enchantmentTags
                         var y = 0f
-                        (0..enchantments.size)
+                        (0..enchantmentTags.size)
                             .map { enchantments.getCompound(it) }
                             .forEach {
                                 val id = it.getString("id")
                                 val lvl = it.getInt("lvl")
                                 Registry.ENCHANTMENT.get(Identifier.tryParse(id))?.let {
                                     enchantmentMap[it]?.let { name ->
-                                        val lvl = TranslatableText("enchantment.level.$lvl").formatted(Formatting.GRAY)
-                                        val text = name.shallowCopy().append(lvl)
-                                        mc.textRenderer.drawWithShadow(event.matrixStack, text, 0f, y, colour)
-                                        y -= mc.textRenderer.fontHeight
+                                        val lvl = Component.translatable("enchantment.level.$lvl").formatted(ChatFormatting.GRAY)
+                                        val text = name.copy().append(lvl)
+                                        mc.font.drawShadow(event.matrixStack, text, 0f, y, colour)
+                                        y -= mc.font.fontHeight
                                     }
                                 }
                             }
@@ -333,19 +332,19 @@ object Nametags : Module() {
             companion object {
                 val syllables = Regex("[aeiou]")
                 val enchantmentMap by lazy {
-                    Registry.ENCHANTMENT.entries.map {
+                    Registry.ENCHANTMENT.entrySet().map {
                         val builder = StringBuilder()
-                        TranslatableText(it.value.translationKey).visit {
+                        Component.translatable(it.value.translationKey).visit {
                             it.split(" ").let {
                                 if (it.size == 3) { // The enchantment is three words - we abbreviate instead of first 3 letters
                                     builder.append("${it[0][0]}${it[1][0]}${it[2][0]}")
-                                    return@visit StringVisitable.TERMINATE_VISIT
+                                    return@visit FormattedText.STOP_ITERATION
                                 }
                             }
-                            val str = it.replace(syllables, "")
+                            val str = it.updateOrDestroy(syllables, "")
                             val v = 3 - builder.length
                             if (v <= 0)
-                                StringVisitable.TERMINATE_VISIT
+                                FormattedText.STOP_ITERATION
                             else
                                 Optional.empty<net.minecraft.util.Unit>().also {
                                     builder.append(str.take(v))
@@ -353,9 +352,9 @@ object Nametags : Module() {
                         }
                         val short = builder.toString()
 
-                        it.value to LiteralText(short).let { text ->
+                        it.value to Component.literal(short).let { text ->
                             if (it.value.isCursed)
-                                text.formatted(Formatting.RED)
+                                text.formatted(ChatFormatting.RED)
                             else
                                 text
                         }
@@ -366,19 +365,19 @@ object Nametags : Module() {
     }
 
     /**
-     * Simplified copy of [ItemRenderer.renderGuiItemOverlay] but taking a [MatrixStack] instead of creating an empty one
+     * Simplified copy of [ItemRenderer.renderGuiItemOverlay] but taking a [PoseStack] instead of creating an empty one
      *
      * Renders the overlay for items in GUIs, including the damage bar and the item count.
      *
      * @param countLabel a label for the stack; if null, the stack count is drawn instead
      */
     fun ItemRenderer.renderGuiItemOverlay(
-        renderer: TextRenderer = mc.textRenderer,
+        renderer: Font = mc.font,
         stack: ItemStack,
-        matrices: MatrixStack
+        matrices: PoseStack
     ) {
         if (!stack.isEmpty) {
-            val matrix = matrices.peek().model
+            val matrix = matrices.last().model
 
             fun BufferBuilder.drawQuad(x: Float, y: Float, width: Int, height: Int, r: Int, g: Int, b: Int, a: Int) {
                 vertex(matrix, x, y + height, 0f).color(r, g, b, a).next()
@@ -391,7 +390,7 @@ object Nametags : Module() {
                 val string = stack.count.toString()
                 val z = (zOffset + 200.0f).toDouble()
                 matrices.translate(0.0, 0.0, z)
-                renderer.drawWithShadow(
+                renderer.drawShadow(
                     matrices,
                     string,
                     (19 - 2 - renderer.getWidth(string)).toFloat(),
@@ -405,15 +404,15 @@ object Nametags : Module() {
                 RenderSystem.disableTexture()
                 RenderSystem.disableAlphaTest()
                 RenderSystem.disableBlend()
-                val tessellator = Tessellator.getInstance()
+                val tessellator = Tesselator.getInstance()
                 val bufferBuilder = tessellator.buffer
-                val f = stack.damage.toFloat()
+                val f = stack.damageValue.toFloat()
                 val g = stack.maxDamage.toFloat()
                 val h = Math.max(0.0f, (g - f) / g)
                 val i = Math.round(13.0f - f * 13.0f / g)
-                val j = MathHelper.hsvToRgb(h / 3.0f, 1.0f, 1.0f)
+                val j = Mth.hsvToRgb(h / 3.0f, 1.0f, 1.0f)
 
-                bufferBuilder.begin(GL11.GL_QUADS, VertexFormats.POSITION_COLOR)
+                bufferBuilder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR)
                 bufferBuilder.drawQuad(
                     2f,
                     13f,
@@ -435,38 +434,38 @@ object Nametags : Module() {
                     255
                 )
                 bufferBuilder.end()
-                BufferRenderer.draw(bufferBuilder)
+                BufferUploader.draw(bufferBuilder)
 
                 RenderSystem.enableBlend()
                 RenderSystem.enableAlphaTest()
                 RenderSystem.enableTexture()
                 RenderSystem.enableDepthTest()
             }
-            val clientPlayerEntity = MinecraftClient.getInstance().player
-            val k = clientPlayerEntity?.itemCooldownManager?.getCooldownProgress(
+            val clientPlayerEntity = Minecraft.getInstance().player
+            val k = clientPlayerEntity?.cooldowns?.getCooldownProgress(
                 stack.item,
-                MinecraftClient.getInstance().tickDelta
+                Minecraft.getInstance().frameTime
             ) ?: 0.0f
             if (k > 0.0f) {
                 RenderSystem.disableDepthTest()
                 RenderSystem.disableTexture()
                 RenderSystem.enableBlend()
                 RenderSystem.defaultBlendFunc()
-                val tessellator2 = Tessellator.getInstance()
+                val tessellator2 = Tesselator.getInstance()
                 val bufferBuilder = tessellator2.buffer
-                bufferBuilder.begin(GL11.GL_QUADS, VertexFormats.POSITION_COLOR)
+                bufferBuilder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR)
                 bufferBuilder.drawQuad(
                     0f,
-                    MathHelper.floor(16.0f * (1.0f - k)).toFloat(),
+                    Mth.floor(16.0f * (1.0f - k)).toFloat(),
                     16,
-                    MathHelper.ceil(16.0f * k),
+                    Mth.ceil(16.0f * k),
                     255,
                     255,
                     255,
                     127
                 )
                 bufferBuilder.end()
-                BufferRenderer.draw(bufferBuilder)
+                BufferUploader.draw(bufferBuilder)
 
                 RenderSystem.enableTexture()
                 RenderSystem.enableDepthTest()

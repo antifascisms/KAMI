@@ -27,24 +27,23 @@ import me.zeroeightsix.kami.gui.ImguiDSL.withStyleColour
 import me.zeroeightsix.kami.gui.KamiImgui
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.text
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.command.CommandSource
-import net.minecraft.nbt.AbstractListTag
-import net.minecraft.nbt.AbstractNumberTag
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.nbt.CollectionTag
+import net.minecraft.nbt.NumericTag
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.StringTag
 import net.minecraft.nbt.Tag
-import net.minecraft.text.LiteralText
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.BlockPos
-
+import net.minecraft.network.chat.Component
+import net.minecraft.world.phys.HitResult
+import net.minecraft.core.BlockPos
 object NbtCommand : Command() {
     var screen = NbtScreen(CompoundTag())
     var open = false
 
     private val FAILED_EXCEPTION =
-        DynamicCommandExceptionType { LiteralText(it.toString()) }
+        DynamicCommandExceptionType { Component.literal(it.toString()) }
 
     // this is required, as the chat closes all screens when a command is entered,
     // so the screen needs to be opened a tick later
@@ -58,11 +57,11 @@ object NbtCommand : Command() {
         })
     }
 
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("nbt") {
             literal("look") {
                 does {
-                    val target = mc.crosshairTarget
+                    val target = mc.hitResult
                     val tag = when (target?.type) {
                         HitResult.Type.BLOCK -> {
                             val entity = mc.world?.getBlockEntity(BlockPos(target.pos))
@@ -70,7 +69,7 @@ object NbtCommand : Command() {
                                 throw FAILED_EXCEPTION.create("This Block is not a BlockEntity!")
                             } else entity.toTag(CompoundTag())
                         }
-                        HitResult.Type.ENTITY -> mc.targetedEntity?.toTag(CompoundTag())
+                        HitResult.Type.ENTITY -> mc.crosshairPickEntity?.toTag(CompoundTag())
                         else -> {
                             throw FAILED_EXCEPTION.create("No Target found!")
                         }
@@ -114,8 +113,8 @@ class NbtScreen(
     var tag: Tag,
     private val defaultColor: Int = 0xFFFFFFFF.toInt()
 ) : ImGuiScreen(text(null, "Kami NBT")) {
-    override fun render(matrices: MatrixStack, mouseX: Int, mouseY: Int, delta: Float) {
-        super.render(matrices, mouseX, mouseY, delta)
+    override fun render(matrices: PoseStack, mouseX: Int, mouseY: Int, delta: Float) {
+        super.runTick(matrices, mouseX, mouseY, delta)
 
         KamiImgui.frame(matrices) {
             this()
@@ -148,7 +147,7 @@ class NbtScreen(
             treePush()
             when (tag) {
                 is CompoundTag -> {
-                    for (key in tag.keys)
+                    for (key in tag.allKeys)
                         tag[key]?.let {
                             if (tagIsDeep(it))
                                 showTree(key, it, ++curApp)
@@ -158,7 +157,7 @@ class NbtScreen(
                                 }
                         }
                 }
-                is AbstractListTag<*> -> {
+                is CollectionTag<*> -> {
                     for (t in tag)
                         if (tagIsDeep(t))
                             showTree("[array entry]", t, ++curApp)
@@ -181,18 +180,18 @@ class NbtScreen(
     private fun tagIsDeep(tag: Tag): Boolean {
         val test = { t: Tag -> t is CompoundTag || t is ListTag }
         return when (tag) {
-            is CompoundTag -> tag.keys.size > 1 || tag.keys.map { tag[it]!! }.any(test)
-            is AbstractListTag<*> -> tag.size > 1 || tag.any(test)
+            is CompoundTag -> tag.allKeys.size() > 1 || tag.allKeys.map { tag[it]!! }.any(test)
+            is CollectionTag<*> -> tag.size() > 1 || tag.any(test)
             else -> false
         }
     }
 
     private fun copyTagToClipboard(tag: Tag) {
-        mc.keyboard.clipboard = tag.asString()
+        mc.keyboardHandler.clipboard = tag.asString()
     }
 
     private fun tagColor(tag: Tag) = when (tag) {
-        is AbstractNumberTag -> 0xFFFF00FF.toInt()
+        is NumericTag -> 0xFFFF00FF.toInt()
         is StringTag -> 0x00FF00FF.toInt()
         else -> defaultColor
     }

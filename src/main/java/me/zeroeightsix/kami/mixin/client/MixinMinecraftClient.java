@@ -6,11 +6,11 @@ import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.gui.KamiImgui;
 import me.zeroeightsix.kami.setting.KamiConfig;
 import me.zeroeightsix.kami.util.Wrapper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.profiler.Profiler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.profiling.ProfilerFiller;
 import org.apache.logging.log4j.LogManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,18 +20,17 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.io.IOException;
-
-@Mixin(MinecraftClient.class)
+@Mixin(Minecraft.class)
 public class MixinMinecraftClient {
 
     @Shadow
-    public ClientWorld world;
+    public ClientLevel world;
 
     @Shadow
-    public ClientPlayerEntity player;
+    public LocalPlayer player;
 
     @Shadow
-    private Profiler profiler;
+    private ProfilerFiller profiler;
 
     @Inject(method = "<init>", at = @At(value = "RETURN"))
     public void init(CallbackInfo info) {
@@ -39,7 +38,7 @@ public class MixinMinecraftClient {
         LogManager.getLogger("KAMI").info("ImGui initialised.");
     }
 
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiler/Profiler;pop()V", ordinal = 0, shift = At.Shift.AFTER), cancellable = true)
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;pop()V", ordinal = 0, shift = At.Shift.AFTER), cancellable = true)
     public void tick(CallbackInfo info) {
         TickEvent event;
         if (player != null && world != null) {
@@ -55,20 +54,20 @@ public class MixinMinecraftClient {
 
     @ModifyVariable(method = "openScreen", at = @At("HEAD"))
     private Screen openScreen(Screen screen) {
-        ScreenEvent.Closed closedEvent = new ScreenEvent.Closed(Wrapper.getMinecraft().currentScreen);
+        ScreenEvent.Closed closedEvent = new ScreenEvent.Closed(Wrapper.getMinecraft().screen);
         KamiMod.EVENT_BUS.post(closedEvent);
         if (closedEvent.isCancelled()) {
-            return Wrapper.getMinecraft().currentScreen;
+            return Wrapper.getMinecraft().screen;
         }
         ScreenEvent.Displayed displayedEvent = new ScreenEvent.Displayed(screen);
         KamiMod.EVENT_BUS.post(displayedEvent);
         if (displayedEvent.isCancelled()) {
-            return Wrapper.getMinecraft().currentScreen;
+            return Wrapper.getMinecraft().screen;
         }
         return displayedEvent.getScreen();
     }
 
-    @Inject(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MinecraftClient;printCrashReport(Lnet/minecraft/util/crash/CrashReport;)V"))
+    @Inject(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;printCrashReport(Lnet/minecraft/CrashReport;)V"))
     public void displayCrashReport(CallbackInfo info) {
         save();
     }

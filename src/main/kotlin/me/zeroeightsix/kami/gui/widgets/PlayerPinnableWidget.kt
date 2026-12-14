@@ -8,10 +8,9 @@ import me.zeroeightsix.kami.gui.KamiHud
 import me.zeroeightsix.kami.gui.KamiImgui
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.setting.GenerateType
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.client.util.math.Vector3f
-import net.minecraft.entity.LivingEntity
-
+import com.mojang.blaze3d.vertex.PoseStack
+import org.joml.Vector3f
+import net.minecraft.world.entity.LivingEntity
 @GenerateType
 class PlayerPinnableWidget(
     name: String,
@@ -36,7 +35,7 @@ class PlayerPinnableWidget(
     }
 
     override fun fillWindow() {
-        val guiOpen = mc.currentScreen is KamiGuiScreen
+        val guiOpen = mc.screen is KamiGuiScreen
 
         if (!guiOpen) {
             val posX = ImGui.getWindowPosX() + (ImGui.getWindowWidth() * 0.5f)
@@ -52,7 +51,7 @@ class PlayerPinnableWidget(
                     } else 0.0,
                     this.size,
                     player,
-                    mc.tickDelta
+                    mc.frameTime
                 )
             }
         } else {
@@ -84,16 +83,16 @@ class PlayerPinnableWidget(
         RenderSystem.pushMatrix()
         RenderSystem.translatef(x, y, 1050.0f)
         RenderSystem.scalef(1.0f, 1.0f, -1.0f)
-        val matrixStack = MatrixStack()
+        val matrixStack = PoseStack()
         matrixStack.translate(0.0, 0.0, 1000.0)
         matrixStack.scale(scale, scale, scale)
-        val quaternion = Vector3f.POSITIVE_Z.getDegreesQuaternion(180.0f)
+        val quaternion = Vector3f.ZP.rotationDegrees(180.0f)
         matrixStack.multiply(quaternion)
         val entityRenderDispatcher = mc.entityRenderDispatcher
         entityRenderDispatcher.setRenderShadows(false)
-        val immediate = mc.bufferBuilders.entityVertexConsumers
+        val immediate = mc.renderBuffers().entityVertexConsumers
         RenderSystem.runAsFancy {
-            entityRenderDispatcher.render(
+            entityRenderDispatcher.runTick(
                 livingEntity,
                 0.0,
                 offsetY,

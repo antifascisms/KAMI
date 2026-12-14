@@ -10,16 +10,15 @@ import me.zeroeightsix.kami.mixin.client.IMinecraftClient
 import me.zeroeightsix.kami.put
 import me.zeroeightsix.kami.replaceAll
 import me.zeroeightsix.kami.util.modified
-import net.minecraft.item.ItemStack
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.Vec3d
-import net.minecraft.util.registry.Registry
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.Identifier
+import net.minecraft.core.Direction
+import net.minecraft.util.Mth
+import net.minecraft.world.phys.Vec3
+import net.minecraft.core.Registry
 import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.floor
-
 /**
  * The global 'variable map', used in various widgets.
  *
@@ -42,10 +41,10 @@ object VarMap {
     private fun toMb(bytes: Long) = (bytes / 1e+6)
     private fun scaleDimensional(value: Double) = value * (
         mc.world?.let {
-            if (it.registryKey.value.path == "overworld")
+            if (it.dimension().value.path == "overworld")
                 1.0 / 8.0
             else
-                it.dimension.coordinateScale
+                it.dimensionType.coordinateScale
         } ?: 1.0
         )
 
@@ -61,7 +60,7 @@ object VarMap {
 
     // Speed in meter per second.
     private val speedMps: Double
-        get() = (mc.player?.vehicle?.velocity ?: mc.player?.velocity ?: Vec3d.ZERO).modified(y = 0.0)
+        get() = (mc.player?.vehicle?.velocity ?: mc.player?.velocity ?: Vec3.ZERO).modified(y = 0.0)
             .length() * 20.0 / 0.546 // *20 because 20 ticks in 1 sec, and velocity is tick-based. I don't know where the 0.546 error factor comes from. I got it by comparing what I got without it with the values from the wiki, and they match up nicely.
 
     internal val inner: MutableMap<String, () -> CompiledText.Variable> = mutableMapOf(
@@ -71,7 +70,7 @@ object VarMap {
         "z" numeric { mc.player?.pos?.z ?: 0.0 },
         "dimensional_x" numeric { scaleDimensional(mc.player?.pos?.x ?: 0.0) },
         "dimensional_z" numeric { scaleDimensional(mc.player?.pos?.z ?: 0.0) },
-        "yaw" numeric { MathHelper.wrapDegrees(mc.player?.yaw?.toDouble() ?: 0.0) },
+        "yaw" numeric { Mth.wrapDegrees(mc.player?.yaw?.toDouble() ?: 0.0) },
         "pitch" numeric { mc.player?.pitch?.toDouble() ?: 0.0 },
         "tps" numeric { TickSpeedMeter.tickRate.toDouble() },
         "fps" numeric { IMinecraftClient.getCurrentFps().toDouble() },
@@ -80,14 +79,14 @@ object VarMap {
         "fps_fast" numeric { ImGui.getIO().framerate.toDouble() },
         "ping" numeric {
             mc.player?.let {
-                mc.networkHandler?.getPlayerListEntry(it.uuid)?.latency?.toDouble()
+                mc.connection?.getPlayerInfo(it.uUID)?.latency?.toDouble()
             } ?: -1.0
         },
         "server_brand" string { mc.player?.serverBrand.toString() },
-        "server_name" string { mc.currentServerEntry?.name ?: "Singleplayer" },
-        "server_ip" string { mc.currentServerEntry?.address ?: "Offline" },
-        "server_version" string { mc.currentServerEntry?.version?.string ?: mc.gameVersion ?: "" },
-        "username" const { mc.session.username },
+        "server_name" string { mc.currentServer?.name ?: "Singleplayer" },
+        "server_ip" string { mc.currentServer?.address ?: "Offline" },
+        "server_version" string { mc.currentServer?.version?.string ?: mc.launchedVersion ?: "" },
+        "username" const { mc.user.username },
         "version" const { KamiMod.MODVER },
         "client" const { KamiMod.MODNAME },
         "kanji" const { KamiMod.KAMI_KANJI },
@@ -103,9 +102,9 @@ object VarMap {
         "memory_percentage" numeric {
             100.0 - ((Runtime.getRuntime().freeMemory() * 1.0 / Runtime.getRuntime().totalMemory())) * 100.0
         },
-        "facing_cardinal" string { mc.player?.horizontalFacing?.toString() ?: "" },
+        "facing_cardinal" string { mc.player?.direction?.toString() ?: "" },
         "facing_axis" string {
-            when (mc.player?.horizontalFacing) {
+            when (mc.player?.direction) {
                 Direction.NORTH -> "-Z"
                 Direction.SOUTH -> "+Z"
                 Direction.WEST -> "-X"
@@ -116,38 +115,38 @@ object VarMap {
         "durability" numeric {
             (
                 (
-                    mc.player?.activeItem?.filterAir ?: mc.player?.itemsHand?.mapNotNull { it.filterAir }
+                    mc.player?.useItem?.filterAir ?: mc.player?.handSlots?.mapNotNull { it.filterAir }
                         ?.firstOrNull()
-                    )?.let { it.maxDamage - it.damage }
+                    )?.let { it.maxDamage - it.damageValue }
                     ?: 0
                 ).toDouble()
         },
         "health" numeric { (mc.player?.health ?: 0f).toDouble() },
         "biome" string {
-            mc.world?.registryManager?.get(Registry.BIOME_KEY)?.getId(mc.world?.getBiome(mc.player?.blockPos))
-                ?.stripMinecraftNamespace()?.replace("_", " ")
+            mc.world?.registryAccess()?.get(Registry.BIOME_REGISTRY)?.getId(mc.world?.getBiome(mc.player?.blockPos))
+                ?.stripMinecraftNamespace()?.updateOrDestroy("_", " ")
                 ?: "unknown biome"
         },
         "day" numeric {
-            (mc.world?.timeOfDay ?: 0) / 24000.0
+            (mc.world?.dayTime ?: 0) / 24000.0
         },
         "dimension" string {
-            mc.world?.registryKey?.value?.stripMinecraftNamespace() ?: "unknown dimension"
+            mc.world?.dimension()?.value?.stripMinecraftNamespace() ?: "unknown dimension"
         },
         "packets_inbound" numeric {
-            (mc.networkHandler?.connection?.averagePacketsReceived ?: 0f).toDouble()
+            (mc.connection?.connection?.averagePacketsReceived ?: 0f).toDouble()
         },
         "packets_outbound" numeric {
-            (mc.networkHandler?.connection?.averagePacketsSent ?: 0f).toDouble()
+            (mc.connection?.connection?.averagePacketsSent ?: 0f).toDouble()
         },
         "gametime" string {
-            val time = ((mc.world?.timeOfDay ?: 0) % 24000.0) / 20.0
+            val time = ((mc.world?.dayTime ?: 0) % 24000.0) / 20.0
             val minute = floor(time / 60.0).toInt().toString().padStart(2, '0')
             val second = (time % 60).toInt().toString().padStart(2, '0')
             "$minute:$second"
         },
-        "gametime_ticks" numeric { mc.world?.timeOfDay?.toDouble() ?: 0.0 },
-        "gametime_day_ticks" numeric { (mc.world?.timeOfDay?.toDouble() ?: 0.0) % 24000.0 },
+        "gametime_ticks" numeric { mc.world?.dayTime?.toDouble() ?: 0.0 },
+        "gametime_day_ticks" numeric { (mc.world?.dayTime?.toDouble() ?: 0.0) % 24000.0 },
         "realtime_ampm" string { ampmFormat.format(Date()) },
         "realtime_24h" string { militaryFormat.format(Date()) }
     ).apply {
@@ -159,11 +158,11 @@ object VarMap {
                         // remove brackets
                         ?.replaceAll("[]{}".asIterable(), " ")
                         // add space after comma
-                        ?.replace(",", ", ")
+                        ?.updateOrDestroy(",", ", ")
                         // remove duplicate spaces
-                        ?.replace(Regex("\\s+"), " ")
+                        ?.updateOrDestroy(Regex("\\s+"), " ")
                         // remove spaces before commas
-                        ?.replace(" ,", ",") ?: "None"
+                        ?.updateOrDestroy(" ,", ",") ?: "None"
                 }
             )
         }

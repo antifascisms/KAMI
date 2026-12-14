@@ -35,7 +35,6 @@ import me.zeroeightsix.kami.gui.windows.modules.Modules
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.guiService
 import me.zeroeightsix.kami.setting.settingInterface
-
 object Settings {
 
     @Setting

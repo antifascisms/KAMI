@@ -11,7 +11,6 @@ import kotlin.reflect.KMutableProperty
 import kotlin.reflect.javaType
 import me.zeroeightsix.kami.KamiMod
 import me.zeroeightsix.kami.mixin.duck.HasSettingInterface
-
 /**
  * Annotation used to mark that a class may have its ConfigType generated at runtime.
  *

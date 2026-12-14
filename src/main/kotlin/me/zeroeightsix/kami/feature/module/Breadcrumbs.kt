@@ -12,11 +12,11 @@ import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.matrix
 import me.zeroeightsix.kami.setting.SettingVisibility
 import me.zeroeightsix.kami.vertex
-import net.minecraft.client.gl.VertexBuffer
-import net.minecraft.client.render.BufferBuilder
-import net.minecraft.client.render.Tessellator
-import net.minecraft.client.render.VertexFormats
-import net.minecraft.util.math.Vec3d
+import com.mojang.blaze3d.vertex.VertexBuffer
+import com.mojang.blaze3d.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import net.minecraft.world.phys.Vec3
 import org.lwjgl.opengl.GL11
 import me.zero.alpine.listener.Listener as AlpineListener
 import java.lang.Boolean as JavaBoolean
@@ -53,7 +53,7 @@ object Breadcrumbs : Module() {
 
     private const val BUFFER_SIZE = 300
 
-    private val positions = mutableListOf<Vec3d>()
+    private val positions = mutableListOf<Vec3>()
     private val buffers = mutableListOf<VertexBuffer>()
 
     @Listener("TrackWhenDisabled")
@@ -83,7 +83,7 @@ object Breadcrumbs : Module() {
     @EventHandler
     val tickListener = AlpineListener({ event: TickEvent.InGame ->
         val pos = event.player.pos
-        if (positions.lastOrNull()?.squaredDistanceTo(pos)?.let { it < fineness * fineness } == true) return@AlpineListener
+        if (positions.lastOrNull()?.distanceToSqr(pos)?.let { it < fineness * fineness } == true) return@AlpineListener
         positions.add(pos)
     })
 
@@ -91,7 +91,7 @@ object Breadcrumbs : Module() {
     val renderListener = AlpineListener({ event: RenderEvent.World ->
         if (!enabled) return@AlpineListener
 
-        val tessellator = Tessellator.getInstance()
+        val tessellator = Tesselator.getInstance()
         val builder: BufferBuilder = tessellator.buffer
 
         RenderSystem.color4f(colour.r, colour.g, colour.b, colour.a)
@@ -103,7 +103,7 @@ object Breadcrumbs : Module() {
             if (positions.size >= BUFFER_SIZE) {
                 @Suppress("NAME_SHADOWING")
                 val builder = BufferBuilder(positions.size)
-                val buffer = VertexBuffer(VertexFormats.POSITION)
+                val buffer = VertexBuffer(DefaultVertexFormat.POSITION)
                 drawLines(builder)
                 builder.end()
                 buffer.upload(builder)
@@ -115,7 +115,7 @@ object Breadcrumbs : Module() {
                 // not necessary for the VBO drawing as it does support taking the model (but currently does the same as below)
                 RenderSystem.pushMatrix()
                 RenderSystem.loadIdentity()
-                RenderSystem.multMatrix(event.matrixStack.peek().model)
+                RenderSystem.multMatrix(event.matrixStack.last().modelName)
 
                 drawLines(builder)
                 tessellator.draw()
@@ -125,16 +125,16 @@ object Breadcrumbs : Module() {
 
             buffers.forEach { buffer ->
                 buffer.bind()
-                VertexFormats.POSITION.startDrawing(0L)
-                buffer.draw(event.matrixStack.peek().model, drawMode)
+                DefaultVertexFormat.POSITION.startDrawing(0L)
+                buffer.draw(event.matrixStack.last().modelName, drawMode)
                 VertexBuffer.unbind()
-                VertexFormats.POSITION.endDrawing()
+                DefaultVertexFormat.POSITION.endDrawing()
             }
         }
     })
 
     private fun drawLines(bufferBuilder: BufferBuilder) {
-        bufferBuilder.begin(drawMode, VertexFormats.POSITION)
+        bufferBuilder.begin(drawMode, DefaultVertexFormat.POSITION)
         positions.forEach {
             bufferBuilder.vertex(it).next()
         }

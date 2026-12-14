@@ -1,18 +1,17 @@
 package me.zeroeightsix.kami.util;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.world.World;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.Level;
 public class Wrapper {
 
-    public static MinecraftClient getMinecraft() {
-        return MinecraftClient.getInstance();
+    public static Minecraft getMinecraft() {
+        return Minecraft.getInstance();
     }
-    public static ClientPlayerEntity getPlayer() {
+    public static LocalPlayer getPlayer() {
         return getMinecraft().player;
     }
-    public static World getWorld() {
+    public static Level getWorld() {
         return getMinecraft().world;
     }
 

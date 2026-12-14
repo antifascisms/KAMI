@@ -1,7 +1,6 @@
 package me.zeroeightsix.kami.mixin.extend;
 
-import net.minecraft.client.input.Input;
-
+import net.minecraft.client.player.ClientInput;
 public interface ExtendedInput {
 
     Input copy();

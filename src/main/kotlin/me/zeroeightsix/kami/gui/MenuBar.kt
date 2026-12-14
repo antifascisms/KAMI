@@ -23,7 +23,6 @@ import me.zeroeightsix.kami.gui.windows.modules.ModuleWindowsEditor
 import me.zeroeightsix.kami.gui.windows.modules.Modules
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.guiService
-
 object View {
     @Setting
     var modulesOpen = true

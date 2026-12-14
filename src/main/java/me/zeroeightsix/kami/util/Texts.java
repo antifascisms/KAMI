@@ -1,46 +1,45 @@
 package me.zeroeightsix.kami.util;
 
-import net.minecraft.text.LiteralText;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 
 import java.util.Arrays;
 import java.util.Iterator;
-
 /**
- * A helper class for condensed, formatted literal {@link Text} creation.
+ * A helper class for condensed, formatted literal {@link Component} creation.
  */
 @Deprecated
 public class Texts {
 
     /**
-     * Produces a {@link LiteralText} from the given string
+     * Produces a {@link TextComponent} from the given string
      * @param string
      * @return
      */
-    public static LiteralText lit(String string) {
-        return new LiteralText(string);
+    public static TextComponent lit(String string) {
+        return Component.literal(string);
     }
 
-    public static MutableText i(MutableText text) {
-        return f(Formatting.ITALIC, text);
+    public static MutableComponent i(MutableComponent text) {
+        return f(ChatFormatting.ITALIC, text);
     }
 
-    public static MutableText b(MutableText text) {
-        return f(Formatting.BOLD, text);
+    public static MutableComponent b(MutableComponent text) {
+        return f(ChatFormatting.BOLD, text);
     }
 
-    public static MutableText obf(MutableText text) {
-        return f(Formatting.OBFUSCATED, text);
+    public static MutableComponent obf(MutableComponent text) {
+        return f(ChatFormatting.OBFUSCATED, text);
     }
 
-    public static MutableText strike(MutableText text) {
-        return f(Formatting.STRIKETHROUGH, text);
+    public static MutableComponent strike(MutableComponent text) {
+        return f(ChatFormatting.STRIKETHROUGH, text);
     }
 
-    public static MutableText r(MutableText text) {
-        return f(Formatting.RESET, text);
+    public static MutableComponent r(MutableComponent text) {
+        return f(ChatFormatting.RESET, text);
     }
 
     /**
@@ -49,7 +48,7 @@ public class Texts {
      * @param text
      * @return
      */
-    public static MutableText f(Formatting formatting, MutableText text) {
+    public static MutableComponent f(ChatFormatting formatting, MutableComponent text) {
         return text.formatted(formatting);
     }
 
@@ -59,15 +58,15 @@ public class Texts {
      * @param string        the string to use
      * @return              the created text
      */
-    public static MutableText flit(Formatting formatting, String string) {
+    public static MutableComponent flit(ChatFormatting formatting, String string) {
         return f(formatting, lit(string));
     }
 
-    public static MutableText append(MutableText... texts) {
-        Iterator<MutableText> iterator = Arrays.stream(texts).iterator();
-        MutableText text = iterator.next();
+    public static MutableComponent append(MutableComponent... texts) {
+        Iterator<MutableComponent> iterator = Arrays.betweenClosedStream(texts).iterator();
+        MutableComponent text = iterator.next();
         while (iterator.hasNext()) {
-            //Text no longer has an append function
+            //Component no longer has an append function
             text = text.append(iterator.next());
         }
         return text;

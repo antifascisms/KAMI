@@ -1,12 +1,11 @@
 package me.zeroeightsix.kami.util;
 
 import me.zeroeightsix.kami.gui.windows.Settings;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.TranslatableText;
+import net.minecraft.client.gui.screens.Screen;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
-
 public class Bind {
 
     final boolean ctrl;
@@ -21,7 +20,7 @@ public class Bind {
         this.ctrl = ctrl;
         this.alt = alt;
         this.shift = shift;
-        this.code = code;
+        this.value = code;
     }
 
     public boolean isCtrl() {
@@ -98,22 +97,22 @@ public class Bind {
             this.translationKey = translationKey;
         }
 
-        public Code(@NotNull InputUtil.Key keyCode) {
-            this.keysym = keyCode.getCategory() == InputUtil.Type.KEYSYM;
-            int code = keyCode.getCode();
+        public Code(@NotNull InputConstants.Key keyCode) {
+            this.keysym = keyCode.getCategory() == InputConstants.Type.KEYSYM;
+            int code = keyCode.getValue();
             this.key = keysym ? code : -1;
             this.scan = keysym ? -1 : code;
             this.translationKey = keyCode.getTranslationKey();
         }
 
         public static Code none() {
-            return new Code(true, -1, -1, "key.keyboard.unknown");
+            return new Code(true, -1, -1, "key.keyboardHandler.unknown");
         }
 
         @Override
         public String toString() {
             String s = GLFW.glfwGetKeyName(key, scan);
-            return s == null ? new TranslatableText(translationKey).getString() : s;
+            return s == null ? Component.translatable(translationKey).getString() : s;
         }
     }
 

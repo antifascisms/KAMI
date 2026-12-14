@@ -16,39 +16,38 @@ import me.zeroeightsix.kami.setting.getAnyRuntimeConfigType
 import me.zeroeightsix.kami.setting.settingInterface
 import me.zeroeightsix.kami.setting.visibilityType
 import me.zeroeightsix.kami.util.text
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting.GOLD
-import net.minecraft.util.Formatting.GRAY
-import net.minecraft.util.Formatting.GREEN
-import net.minecraft.util.Formatting.ITALIC
-import net.minecraft.util.Formatting.LIGHT_PURPLE
-import net.minecraft.util.Formatting.RED
-import net.minecraft.util.Formatting.YELLOW
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting.GOLD
+import net.minecraft.ChatFormatting.GRAY
+import net.minecraft.ChatFormatting.GREEN
+import net.minecraft.ChatFormatting.ITALIC
+import net.minecraft.ChatFormatting.LIGHT_PURPLE
+import net.minecraft.ChatFormatting.RED
+import net.minecraft.ChatFormatting.YELLOW
 import java.util.function.Function
 import java.util.stream.Stream
-
 object SettingsCommand : Command() {
     private val FAILED_EXCEPTION =
         DynamicCommandExceptionType(
             Function { o: Any ->
-                LiteralText(o.toString())
+                Component.literal(o.toString())
             }
         )
 
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         val featureArgumentType = FeatureArgumentType.fullFeature()
         val settingArgumentType = SettingArgumentType.setting(featureArgumentType, "feature", 1)
         dispatcher.register(
-            LiteralArgumentBuilder.literal<CommandSource>("settings")
+            LiteralArgumentBuilder.literal<SharedSuggestionProvider>("settings")
                 .then(
-                    LiteralArgumentBuilder.literal<CommandSource>("list").then(
-                        RequiredArgumentBuilder.argument<CommandSource, FullFeature>(
+                    LiteralArgumentBuilder.literal<SharedSuggestionProvider>("list").then(
+                        RequiredArgumentBuilder.argument<SharedSuggestionProvider, FullFeature>(
                             "feature",
                             FeatureArgumentType.fullFeature()
                         )
-                            .executes { context: CommandContext<CommandSource> ->
+                            .executes { context: CommandContext<SharedSuggestionProvider> ->
                                 val source = context.source as KamiCommandSource
                                 val f =
                                     context.getArgument(
@@ -67,19 +66,19 @@ object SettingsCommand : Command() {
                     )
                 )
                 .then(
-                    LiteralArgumentBuilder.literal<CommandSource>("set")
+                    LiteralArgumentBuilder.literal<SharedSuggestionProvider>("set")
                         .then(
-                            RequiredArgumentBuilder.argument<CommandSource, FullFeature>(
+                            RequiredArgumentBuilder.argument<SharedSuggestionProvider, FullFeature>(
                                 "feature",
                                 featureArgumentType
                             )
                                 .then(
-                                    RequiredArgumentBuilder.argument<CommandSource, ConfigLeaf<Any>>(
+                                    RequiredArgumentBuilder.argument<SharedSuggestionProvider, ConfigLeaf<Any>>(
                                         "setting",
                                         settingArgumentType as ArgumentType<ConfigLeaf<Any>>
                                     )
                                         .then(
-                                            RequiredArgumentBuilder.argument<CommandSource, String>(
+                                            RequiredArgumentBuilder.argument<SharedSuggestionProvider, String>(
                                                 "value",
                                                 SettingValueArgumentType.value(
                                                     settingArgumentType as ArgumentType<ConfigLeaf<*>>,
@@ -87,7 +86,7 @@ object SettingsCommand : Command() {
                                                     1
                                                 )
                                             )
-                                                .executes { context: CommandContext<CommandSource> ->
+                                                .executes { context: CommandContext<SharedSuggestionProvider> ->
                                                     val feature =
                                                         context.getArgument(
                                                             "feature",
@@ -133,9 +132,9 @@ object SettingsCommand : Command() {
     }
 }
 
-fun ConfigNode.list(): Stream<Text?> = when (this) {
+fun ConfigNode.list(): Stream<Component?> = when (this) {
     is ConfigBranch -> {
-        this.items.stream().flatMap { it.list() }
+        this.items.betweenClosedStream().flatMap { it.list() }
     }
     is ConfigLeaf<*> -> {
         if (getAttributeValue(FiberId("kami", "setting_visibility"), visibilityType).map { it.isVisible() }
@@ -151,7 +150,7 @@ fun ConfigNode.list(): Stream<Text?> = when (this) {
     }
 }
 
-fun <T> ConfigLeaf<T>.list(): Text? {
+fun <T> ConfigLeaf<T>.list(): Component? {
     val interf = this.getAnyInterface() ?: return null
     val type = interf.type
     val value = interf.valueToString(getAnyRuntimeConfigType()?.toRuntimeType(this.value)) ?: ""

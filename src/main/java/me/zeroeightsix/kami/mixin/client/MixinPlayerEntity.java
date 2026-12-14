@@ -4,8 +4,8 @@ import me.zeroeightsix.kami.KamiMod;
 import me.zeroeightsix.kami.event.ClipAtLedgeEvent;
 import me.zeroeightsix.kami.event.EntityEvent;
 import me.zeroeightsix.kami.event.PlayerAttackEntityEvent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -13,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public class MixinPlayerEntity {
 
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
@@ -28,7 +27,7 @@ public class MixinPlayerEntity {
 
     @Inject(method = "clipAtLedge", at = @At("HEAD"), cancellable = true)
     public void onClipAtLedge(CallbackInfoReturnable<Boolean> cir) {
-        ClipAtLedgeEvent event = new ClipAtLedgeEvent((PlayerEntity) (Object) this, null);
+        ClipAtLedgeEvent event = new ClipAtLedgeEvent((Player) (Object) this, null);
         KamiMod.EVENT_BUS.post(event);
         if (event.getClip() != null) cir.setReturnValue(event.getClip());
     }

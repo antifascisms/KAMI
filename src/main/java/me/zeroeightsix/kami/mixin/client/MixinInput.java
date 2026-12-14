@@ -1,10 +1,9 @@
 package me.zeroeightsix.kami.mixin.client;
 
 import me.zeroeightsix.kami.mixin.extend.ExtendedInput;
-import net.minecraft.client.input.Input;
+import net.minecraft.client.player.ClientInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-
 @Mixin(Input.class)
 public class MixinInput implements ExtendedInput {
 
@@ -34,18 +33,18 @@ public class MixinInput implements ExtendedInput {
 
     @Override
     public void update(Input from) {
-        this.update(from.movementSideways, from.movementForward, from.pressingForward, from.pressingBack, from.pressingLeft, from.pressingRight, from.jumping, from.sneaking);
+        this.update(from.leftImpulse, from.forwardImpulse, from.up, from.down, from.left, from.right, from.jumping, from.shiftKeyDown);
     }
 
     @Override
     public void update(float movementSideways, float movementForward, boolean pressingForward, boolean pressingBack, boolean pressingLeft, boolean pressingRight, boolean jumping, boolean sneaking) {
-        this.movementForward = movementForward;
-        this.movementSideways = movementSideways;
-        this.pressingForward = pressingForward;
-        this.pressingBack = pressingBack;
-        this.pressingLeft = pressingLeft;
-        this.pressingRight = pressingRight;
+        this.forwardImpulse = movementForward;
+        this.leftImpulse = movementSideways;
+        this.up = pressingForward;
+        this.down = pressingBack;
+        this.left = pressingLeft;
+        this.right = pressingRight;
         this.jumping = jumping;
-        this.sneaking = sneaking;
+        this.shiftKeyDown = sneaking;
     }
 }

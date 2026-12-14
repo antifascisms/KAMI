@@ -23,7 +23,6 @@ import me.zeroeightsix.kami.gui.ImguiDSL.withStyleColour
 import me.zeroeightsix.kami.gui.ImguiDSL.wrapImBool
 import me.zeroeightsix.kami.gui.ImguiDSL.wrapImInt
 import me.zeroeightsix.kami.gui.ImguiDSL.wrapSingleIntArray
-
 class CompiledText(
     var parts: MutableList<Part> = mutableListOf()
 ) {

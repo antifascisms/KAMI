@@ -8,60 +8,59 @@ import me.zeroeightsix.kami.isFriend
 import me.zeroeightsix.kami.itemPredicate
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.ResettableLazy
-import net.minecraft.block.Block
-import net.minecraft.block.Fertilizable
-import net.minecraft.block.Material
-import net.minecraft.block.NetherPortalBlock
-import net.minecraft.block.OreBlock
-import net.minecraft.block.SlabBlock
-import net.minecraft.block.Waterloggable
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.ChestBlockEntity
-import net.minecraft.block.entity.EnderChestBlockEntity
-import net.minecraft.block.entity.ShulkerBoxBlockEntity
-import net.minecraft.entity.Entity
-import net.minecraft.entity.ItemEntity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.decoration.ItemFrameEntity
-import net.minecraft.entity.mob.AmbientEntity
-import net.minecraft.entity.mob.Angerable
-import net.minecraft.entity.mob.Monster
-import net.minecraft.entity.mob.WaterCreatureEntity
-import net.minecraft.entity.passive.IronGolemEntity
-import net.minecraft.entity.passive.PassiveEntity
-import net.minecraft.entity.passive.WolfEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.vehicle.AbstractMinecartEntity
-import net.minecraft.inventory.Inventory
-import net.minecraft.item.AxeItem
-import net.minecraft.item.BlockItem
-import net.minecraft.item.HoeItem
-import net.minecraft.item.Item
-import net.minecraft.item.ItemGroup
-import net.minecraft.item.Items
-import net.minecraft.item.PickaxeItem
-import net.minecraft.item.ShovelItem
-import net.minecraft.item.SwordItem
-import net.minecraft.item.ToolItem
-import net.minecraft.item.Wearable
-import net.minecraft.tag.ItemTags
-
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.BonemealableBlock
+import net.minecraft.world.level.material.Material
+import net.minecraft.world.level.block.NetherPortalBlock
+import net.minecraft.world.level.block.OreBlock
+import net.minecraft.world.level.block.SlabBlock
+import net.minecraft.world.level.block.SimpleWaterloggedBlock
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.ChestBlockEntity
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.decoration.ItemFrame
+import net.minecraft.world.entity.ambient.AmbientCreature
+import net.minecraft.world.entity.NeutralMob
+import net.minecraft.world.entity.monster.Enemy
+import net.minecraft.world.entity.animal.fish.WaterAnimal
+import net.minecraft.world.entity.animal.golem.IronGolem
+import net.minecraft.world.entity.AgeableMob
+import net.minecraft.world.entity.animal.wolf.Wolf
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart
+import net.minecraft.world.Container
+import net.minecraft.world.item.AxeItem
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.HoeItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.CreativeModeTab
+import net.minecraft.world.item.Items
+import net.minecraft.world.item.PickaxeItem
+import net.minecraft.world.item.ShovelItem
+import net.minecraft.world.item.SwordItem
+import net.minecraft.world.item.TieredItem
+import net.minecraft.world.item.Wearable
+import net.minecraft.tags.ItemTags
 private fun isPassive(e: Entity): Boolean {
-    if (e is Monster || (e is WolfEntity && e.angryAt != mc.player?.uuid)) return false
-    return if (e is PassiveEntity || e is AmbientEntity || e is WaterCreatureEntity) true else e is IronGolemEntity && e.target === null
+    if (e is Enemy || (e is Wolf && e.persistentAngerTarget != mc.player?.uUID)) return false
+    return if (e is AgeableMob || e is AmbientCreature || e is WaterAnimal) true else e is IronGolem && e.target === null
 }
 
-private fun isHostile(e: Entity) = e is Monster || (e is Angerable && e.angryAt == mc.player?.uuid)
+private fun isHostile(e: Entity) = e is Enemy || (e is NeutralMob && e.persistentAngerTarget == mc.player?.uUID)
 
 private operator fun <T> ((T) -> Boolean).not() = { t: T -> !this(t) }
 
 private val allEntities
-    get() = mc.world?.entities
+    get() = mc.world?.entitiesForRendering()
 private val allPlayers
     get() = mc.world?.players
 
 private val allBlockEntities
-    get() = mc.world?.blockEntities
+    get() = mc.world?.blockEntityList
 
 internal fun <T> emptyIterator() = emptyList<T>().iterator()
 
@@ -89,16 +88,16 @@ enum class EntityCategory(
     NOT_LIVING({ it !is LivingEntity }, ::allEntities),
     PASSIVE(::isPassive, LIVING::iterator),
     HOSTILE(::isHostile, LIVING::iterator),
-    ALL_PLAYERS({ true }, ::allPlayers, { it is PlayerEntity }),
-    FRIENDLY_PLAYERS({ (it as PlayerEntity).isFriend() }, ALL_PLAYERS::iterator, ALL_PLAYERS.genericBaseBelongsFunc),
+    ALL_PLAYERS({ true }, ::allPlayers, { it is Player }),
+    FRIENDLY_PLAYERS({ (it as Player).isFriend() }, ALL_PLAYERS::iterator, ALL_PLAYERS.genericBaseBelongsFunc),
     NONFRIENDLY_PLAYERS(
-        { !(it as PlayerEntity).isFriend() },
+        { !(it as Player).isFriend() },
         ALL_PLAYERS::iterator,
         ALL_PLAYERS.genericBaseBelongsFunc
     ),
     DROPPED_ITEMS({ it is ItemEntity }, ::allEntities),
-    MINECARTS({ it is AbstractMinecartEntity }, ::allEntities),
-    ITEM_FRAMES({ it is ItemFrameEntity }, ::allEntities);
+    MINECARTS({ it is AbstractMinecart }, ::allEntities),
+    ITEM_FRAMES({ it is ItemFrame }, ::allEntities);
 
     override val belongsFunc: (Entity) -> Boolean = { this.genericBaseBelongsFunc(it) && this._belongsFunc(it) }
 
@@ -114,7 +113,7 @@ enum class BlockEntityCategory(
 ) : CategorisedTargetProvider<BlockEntity> {
     NONE({ false }, ::emptyList),
     ALL_BLOCK_ENTITIES({ true }, ::allBlockEntities),
-    CONTAINERS({ it is Inventory }, ::allBlockEntities),
+    CONTAINERS({ it is Container }, ::allBlockEntities),
     CHESTS({ it is ChestBlockEntity }, ::allBlockEntities),
     ENDER_CHESTS({ it is EnderChestBlockEntity }, ::allBlockEntities),
     SHULKERS({ it is ShulkerBoxBlockEntity }, CONTAINERS::iterator);
@@ -130,8 +129,8 @@ enum class BlockCategory(override val belongsFunc: (Block) -> Boolean) : Categor
     ORES({ it is OreBlock }),
     NETHER_PORTAL({ it is NetherPortalBlock }),
     SLABS({ it is SlabBlock }),
-    FERTILIZABLE({ it is Fertilizable }),
-    WATERLOGGABLE({ it is Waterloggable });
+    FERTILIZABLE({ it is BonemealableBlock }),
+    WATERLOGGABLE({ it is SimpleWaterloggedBlock });
 
     override val provider: ResettableLazy<List<Block>?> = ResettableLazy { emptyList() }
 }
@@ -147,27 +146,27 @@ enum class ItemCategory(override val belongsFunc: (Item) -> Boolean) : Categoris
     PICKAXES({ it is PickaxeItem }),
     SWORDS({ it is SwordItem }),
     HOES({ it is HoeItem }),
-    TOOLS({ it is ToolItem || it in additionalTools }),
+    TOOLS({ it is TieredItem || it in additionalTools }),
 
     WEARABLE({ it is Wearable || (it as? BlockItem)?.block is Wearable }),
 
-    FOOD({ it.isFood || it == Items.CAKE }),
+    FOOD({ it.isEdible || it == Items.CAKE }),
     ROTTEN_FOOD({ food ->
-        food.foodComponent?.statusEffects?.stream()
+        food.foodProperties?.activeEffects?.betweenClosedStream()
             ?.anyMatch { effect -> !effect.first.effectType.isBeneficial }
             ?: false
     }),
     NON_ROTTEN_FOOD({ food ->
-        food.foodComponent?.statusEffects?.stream()
+        food.foodProperties?.activeEffects?.betweenClosedStream()
             ?.allMatch { effect -> effect.first.effectType.isBeneficial }
             ?: false
     }),
 
-    REDSTONE({ it.group == ItemGroup.REDSTONE || it in additionalRedstone }),
+    REDSTONE({ it.group == CreativeModeTab.REDSTONE || it in additionalRedstone }),
     RESOURCES({ it in resources }),
     MOB_DROPS({ it in mobDrops }),
     ORES({ (it as? BlockItem)?.block is OreBlock || it == Items.ANCIENT_DEBRIS }),
-    WOOD({ (it as? BlockItem)?.block?.defaultState?.material in woodMaterials || it in additionalWood }),
+    WOOD({ (it as? BlockItem)?.block?.defaultBlockState()?.material in woodMaterials || it in additionalWood }),
 
     BLOCKS({ it is BlockItem });
 

@@ -1,10 +1,9 @@
 package me.zeroeightsix.kami.mixin.client;
 
-import net.minecraft.item.MiningToolItem;
+import net.minecraft.world.item.DiggerItem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-
-@Mixin(MiningToolItem.class)
+@Mixin(DiggerItem.class)
 public interface IMiningToolItem {
 
     @Accessor

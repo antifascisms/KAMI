@@ -38,7 +38,6 @@ import me.zeroeightsix.kami.setting.guiService
 import me.zeroeightsix.kami.setting.runnerType
 import me.zeroeightsix.kami.setting.settingInterface
 import me.zeroeightsix.kami.setting.visibilityType
-
 object Modules {
 
     var resize: Boolean = false
@@ -188,7 +187,7 @@ object Modules {
                         return true // close this window
                     }
                     groups.size == 1 -> {
-                        val entry = groups.entries.stream().findAny().get()
+                        val entry = groups.entries.betweenClosedStream().findAny().get()
                         val group = entry.value
                         if (group.isEmpty()) {
                             return true // close this window

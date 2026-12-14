@@ -1,9 +1,8 @@
 package me.zeroeightsix.kami.util;
 
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.Direction;
 
 import java.util.HashMap;
-
 public final class GeometryMasks {
 
     public static final HashMap<Direction, Integer> FACEMAP = new HashMap<>();

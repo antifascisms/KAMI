@@ -3,7 +3,6 @@ package me.zeroeightsix.kami.gui
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import me.zeroeightsix.kami.gui.ImguiDSL.colors
-
 object Themes {
 
     enum class Variants(val applyStyle: (Boolean) -> Unit) {

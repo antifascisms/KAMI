@@ -1,10 +1,9 @@
 package me.zeroeightsix.kami.mixin.client;
 
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-
-@Mixin(EntityVelocityUpdateS2CPacket.class)
+@Mixin(ClientboundSetEntityMotionPacket.class)
 public interface IEntityVelocityUpdateS2CPacket {
 
     @Accessor

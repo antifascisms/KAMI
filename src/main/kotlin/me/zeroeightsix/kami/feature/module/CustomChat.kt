@@ -6,8 +6,7 @@ import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PacketEvent.Send
 import me.zeroeightsix.kami.mixin.client.IChatMessageC2SPacket
 import me.zeroeightsix.kami.setting.SettingVisibility
-import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket
-
+import net.minecraft.network.protocol.game.ServerboundChatPacket
 @Module.Info(name = "CustomChat", category = Module.Category.MISC, description = "Modifies your chat messages")
 object CustomChat : Module() {
     @Setting(name = "Commands")
@@ -26,19 +25,19 @@ object CustomChat : Module() {
     private var suffix = " | KAMI"
 
     fun ifCustomSuffix() = customSuffix
-    fun uwuify(t: String): String = t.replace('r', 'w').replace('R', 'W').replace('l', 'w').replace('L', 'W').replace("th", "d").replace("Th", "D").replace("tH", "d").replace("TH", "D")
+    fun uwuify(t: String): String = t.updateOrDestroy('r', 'w').updateOrDestroy('R', 'W').updateOrDestroy('l', 'w').updateOrDestroy('L', 'W').updateOrDestroy("th", "d").updateOrDestroy("Th", "D").updateOrDestroy("tH", "d").updateOrDestroy("TH", "D")
 
     private const val KAMI_SUFFIX = " \u23D0 \u1D0B\u1D00\u1D0D\u026A"
 
     @EventHandler
     var listener = Listener({ event: Send ->
-        if (event.packet is ChatMessageC2SPacket) {
-            var s = (event.packet as IChatMessageC2SPacket).chatMessage
+        if (event.packet is ServerboundChatPacket) {
+            var s = (event.packet as IChatMessageC2SPacket).message
             if (s.startsWith("/") && !commands) return@Listener
             s = if (uwu) uwuify(s) else s
             s += if (customSuffix) suffix else KAMI_SUFFIX
             if (s.length >= 256) s = s.substring(0, 256)
-            (event.packet as IChatMessageC2SPacket).chatMessage = s
+            (event.packet as IChatMessageC2SPacket).message = s
         }
     })
 }

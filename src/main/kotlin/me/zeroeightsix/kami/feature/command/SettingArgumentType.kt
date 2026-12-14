@@ -13,11 +13,10 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.tree.ConfigNode
 import me.zeroeightsix.kami.feature.FullFeature
 import me.zeroeightsix.kami.flattenedStream
 import me.zeroeightsix.kami.setting.visibilityType
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
 import java.util.concurrent.CompletableFuture
 import java.util.function.Function
-
 class SettingArgumentType(
     dependantType: ArgumentType<FullFeature>,
     dependantArgument: String,
@@ -31,7 +30,7 @@ class SettingArgumentType(
     @Throws(CommandSyntaxException::class)
     override fun parse(reader: StringReader): ConfigNode {
         val feature = findDependencyValue(reader)
-        val string = when (isQuotedStringStart(reader.peek())) {
+        val string = when (isQuotedStringStart(reader.last())) {
             true -> reader.readQuotedString()
             false -> reader.readUnquotedString()
         }
@@ -58,8 +57,8 @@ class SettingArgumentType(
             if (contains(' ')) return "\"$this\""
             return this
         }
-        return CommandSource.suggestMatching(
-            f.config.items.stream().filter {
+        return SharedSuggestionProvider.suggest(
+            f.config.items.betweenClosedStream().filter {
                 it.getAttributeValue(
                     FiberId("kami", "setting_visibility"),
                     visibilityType
@@ -78,7 +77,7 @@ class SettingArgumentType(
         val INVALID_SETTING_EXCEPTION =
             DynamicCommandExceptionType(
                 Function { `object`: Any ->
-                    LiteralText(
+                    Component.literal(
                         "Unknown setting '" + (`object` as Array<*>)[0] + "' for feature " + `object`[1]
                     )
                 }

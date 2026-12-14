@@ -5,7 +5,6 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import io.github.fablabsmc.fablabs.api.fiber.v1.tree.PropertyMirror
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.internalService
-
 object Friends {
 
     private var mirror = PropertyMirror.create(KamiConfig.friendsType)
@@ -21,7 +20,7 @@ object Friends {
 
     @JvmStatic
     fun isFriend(name: String?): Boolean {
-        return friends.stream().anyMatch {
+        return friends.betweenClosedStream().anyMatch {
             it.name.equals(name, ignoreCase = true)
         }
     }

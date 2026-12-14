@@ -8,11 +8,10 @@ import me.zeroeightsix.kami.feature.Feature
 import me.zeroeightsix.kami.feature.FindFeature
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.mixin.client.IPlayerMoveC2SPacket
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket
-import net.minecraft.util.math.Vec3d
-
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
+import net.minecraft.world.phys.Vec3
 typealias YawPitch = Pair<Float, Float>
-typealias Position = Vec3d
+typealias Position = Vec3
 
 @FindFeature
 object PlayerMovementSpoofer : Feature, Listenable {
@@ -59,7 +58,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
     @EventHandler
     val packetListener = Listener<PacketEvent.Send>({ event ->
         val packet = event.packet
-        if (packet is PlayerMoveC2SPacket) {
+        if (packet is ServerboundMovePlayerPacket) {
             if (skipNext) {
                 skipNext = false
                 return@Listener
@@ -67,7 +66,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
 
             val ipacket = packet as IPlayerMoveC2SPacket
             rotation?.let {
-                ipacket.setYaw(it.first)
+                ipacket.setYBodyRot(it.first)
                 ipacket.setPitch(it.second)
                 rotationPriority = -1
             }
@@ -89,7 +88,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 }
             }
             else -> {
-                mc.networkHandler?.sendPacket(PlayerMoveC2SPacket.LookOnly(yaw, pitch, onGround))
+                mc.connection?.sendPacket(ServerboundMovePlayerPacket.Rot(yaw, pitch, onGround))
                 if (mode == Mode.INSTANT_SKIPNEXT) {
                     skipNext = true
                 }
@@ -97,7 +96,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
         }
     }
 
-    fun setPosition(position: Vec3d, priorty: Int = Priority.NORMAL, mode: Mode = Mode.MODIFY) {
+    fun setPosition(position: Vec3, priorty: Int = Priority.NORMAL, mode: Mode = Mode.MODIFY) {
         when (mode) {
             Mode.MODIFY -> {
                 if (priorty > positionPriority) {
@@ -106,8 +105,8 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 }
             }
             else -> {
-                mc.networkHandler?.sendPacket(
-                    PlayerMoveC2SPacket.PositionOnly(
+                mc.connection?.sendPacket(
+                    ServerboundMovePlayerPacket.Pos(
                         position.x,
                         position.y,
                         position.z,
@@ -122,7 +121,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
     }
 
     fun setPositionRotation(
-        position: Vec3d,
+        position: Vec3,
         yaw: Float,
         pitch: Float,
         priorty: Int = Priority.NORMAL,
@@ -134,8 +133,8 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 setPosition(position, priorty, mode)
             }
             else -> {
-                mc.networkHandler?.sendPacket(
-                    PlayerMoveC2SPacket.Both(
+                mc.connection?.sendPacket(
+                    ServerboundMovePlayerPacket.PosRot(
                         position.x,
                         position.y,
                         position.z,

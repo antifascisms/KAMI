@@ -6,13 +6,12 @@ import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.ScreenEvent
 import me.zeroeightsix.kami.event.ScreenEvent.Displayed
 import me.zeroeightsix.kami.mixin.client.IDisconnectedScreen
-import net.minecraft.client.gui.screen.ConnectScreen
-import net.minecraft.client.gui.screen.DisconnectedScreen
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.network.ServerInfo
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.gui.screens.ConnectScreen
+import net.minecraft.client.gui.screens.DisconnectedScreen
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.multiplayer.ServerData
+import com.mojang.blaze3d.vertex.PoseStack
 import kotlin.math.floor
-
 @Module.Info(
     name = "AutoReconnect",
     description = "Automatically reconnects after being disconnected",
@@ -21,7 +20,7 @@ import kotlin.math.floor
 )
 object AutoReconnect : Module() {
 
-    private var cServer: ServerInfo? = null
+    private var cServer: ServerData? = null
 
     @Setting
     private var seconds: @Setting.Constrain.Range(
@@ -35,14 +34,14 @@ object AutoReconnect : Module() {
         Listener(
             { event: ScreenEvent.Closed ->
                 if (event.screen is ConnectScreen) cServer =
-                    mc.currentServerEntry
+                    mc.currentServer
             }
         )
 
     @EventHandler
     val displayedListener = Listener(
         { event: Displayed ->
-            if (enabled && event.screen is DisconnectedScreen && event.screen !is KamiDisconnectedScreen && (cServer != null || mc.currentServerEntry != null)) event.screen =
+            if (enabled && event.screen is DisconnectedScreen && event.screen !is KamiDisconnectedScreen && (cServer != null || mc.currentServer != null)) event.screen =
                 KamiDisconnectedScreen(event.screen as DisconnectedScreen)
         }
     )
@@ -61,18 +60,18 @@ object AutoReconnect : Module() {
                 ConnectScreen(
                     parent,
                     mc,
-                    if (cServer == null) mc.currentServerEntry else cServer
+                    if (cServer == null) mc.currentServer else cServer
                 )
             )
         }
 
-        override fun render(matrices: MatrixStack?, mouseX: Int, mouseY: Int, partialTicks: Float) {
-            super.render(matrices, mouseX, mouseY, partialTicks)
+        override fun render(matrices: PoseStack?, mouseX: Int, mouseY: Int, partialTicks: Float) {
+            super.runTick(matrices, mouseX, mouseY, partialTicks)
             val a = System.currentTimeMillis()
             millis -= (a - cTime).toInt()
             cTime = a
             val s = "Reconnecting in " + 0.0.coerceAtLeast(floor(millis.toDouble() / 100) / 10) + "s"
-            textRenderer.drawWithShadow(
+            textRenderer.drawShadow(
                 matrices,
                 s,
                 width / 2 - textRenderer.getWidth(s) / 2.toFloat(),

@@ -4,12 +4,11 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent.InGame
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen
-import net.minecraft.item.ArmorItem
-import net.minecraft.item.ElytraItem
-import net.minecraft.item.ItemStack
-import net.minecraft.screen.slot.SlotActionType
-
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.ElytraItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.inventory.ContainerInput
 @Module.Info(name = "AutoArmour", category = Module.Category.PLAYER)
 object AutoArmour : Module() {
 
@@ -19,9 +18,9 @@ object AutoArmour : Module() {
     @EventHandler
     private val updateListener = Listener<InGame>({
         val player = it.player
-        if (player.age % 2 == 0) return@Listener
+        if (player.tickCount % 2 == 0) return@Listener
         // If a container is opened, don't try to move around items.
-        if (mc.currentScreen is GenericContainerScreen) return@Listener
+        if (mc.screen is ContainerScreen) return@Listener
 
         // store slots and values of best armor pieces
         val bestArmorSlots = IntArray(4)
@@ -31,11 +30,11 @@ object AutoArmour : Module() {
         run {
             var armorType = 0
             while (armorType < 4) {
-                val oldArmor = player.inventory.getArmorStack(armorType)
+                val oldArmor = player.inventory.getArmor(armorType)
                 if (preferElytra && oldArmor.item is ElytraItem)
                     bestArmorValues[armorType] = Integer.MAX_VALUE
                 if (oldArmor != null && oldArmor.item is ArmorItem) bestArmorValues[armorType] =
-                    (oldArmor.item as ArmorItem).protection
+                    (oldArmor.item as ArmorItem).defense
                 bestArmorSlots[armorType] = -1
                 armorType++
             }
@@ -55,8 +54,8 @@ object AutoArmour : Module() {
                 continue
             }
             val armor = stack.item as ArmorItem
-            val armorType = armor.slotType.ordinal - 2
-            val armorValue = armor.protection
+            val armorType = armor.slot.ordinal - 2
+            val armorValue = armor.defense
             if (armorValue > bestArmorValues[armorType]) {
                 bestArmorSlots[armorType] = slot
                 bestArmorValues[armorType] = armorValue
@@ -75,26 +74,26 @@ object AutoArmour : Module() {
 
             // check if armor can be swapped
             // needs 1 free slot where it can put the old armor
-            val oldArmor = player.inventory.getArmorStack(armorType)
+            val oldArmor = player.inventory.getArmor(armorType)
             if (oldArmor != ItemStack.EMPTY ||
-                player.inventory.emptySlot != -1
+                player.inventory.freeSlot != -1
             ) {
                 // hotbar fix
                 if (slot < 9) slot += 36
 
                 // swap armor
-                mc.interactionManager!!.clickSlot(
+                mc.gameMode!!.handleInventoryMouseClick(
                     0,
                     8 - armorType,
                     0,
-                    SlotActionType.QUICK_MOVE,
+                    ContainerInput.QUICK_MOVE,
                     player
                 )
-                mc.interactionManager!!.clickSlot(
+                mc.gameMode!!.handleInventoryMouseClick(
                     0,
                     slot,
                     0,
-                    SlotActionType.QUICK_MOVE,
+                    ContainerInput.QUICK_MOVE,
                     player
                 )
                 break

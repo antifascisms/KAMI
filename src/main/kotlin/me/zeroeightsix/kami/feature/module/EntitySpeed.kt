@@ -9,15 +9,14 @@ import me.zeroeightsix.kami.event.RenderGuiEvent
 import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.mixin.client.IEntity
 import me.zeroeightsix.kami.util.EntityUtil
-import net.minecraft.entity.Entity
-import net.minecraft.entity.passive.HorseBaseEntity
-import net.minecraft.entity.passive.HorseEntity
-import net.minecraft.entity.passive.PigEntity
-import net.minecraft.entity.passive.StriderEntity
-import net.minecraft.entity.vehicle.BoatEntity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.animal.equine.AbstractHorse
+import net.minecraft.world.entity.animal.equine.Horse
+import net.minecraft.world.entity.animal.pig.Pig
+import net.minecraft.world.entity.monster.Strider
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat
+import net.minecraft.world.phys.Vec3
 import kotlin.math.sin
-
 @Module.Info(
     name = "EntitySpeed",
     category = Module.Category.MOVEMENT,
@@ -43,11 +42,11 @@ object EntitySpeed : Module() {
             val player = it.player
             if (player.vehicle != null) {
                 when (val riding = player.vehicle) {
-                    is BoatEntity, is PigEntity, is HorseBaseEntity, is StriderEntity -> {
+                    is AbstractBoat, is Pig, is AbstractHorse, is Strider -> {
                         val input = player.input.movementInput
 
                         val movement = IEntity.movementInputToVelocity(
-                            Vec3d(input.x.toDouble(), 0.0, input.y.toDouble()),
+                            Vec3(input.x.toDouble(), 0.0, input.y.toDouble()),
                             speed.toFloat(),
                             player.yaw
                         ).add(0.0, riding.velocity.y, 0.0)
@@ -67,14 +66,14 @@ object EntitySpeed : Module() {
     )
 
     private fun steerEntity(entity: Entity) {
-        val forward = mc.options.keyForward.isPressed
-        val left = mc.options.keyLeft.isPressed
-        val right = mc.options.keyRight.isPressed
-        val back = mc.options.keyBack.isPressed
-        val jump = mc.options.keyJump.isPressed
+        val forward = mc.options.keyUp.isDown
+        val left = mc.options.keyLeft.isDown
+        val right = mc.options.keyRight.isDown
+        val back = mc.options.keyDown.isDown
+        val jump = mc.options.keyJump.isDown
 
         // make sure boat doesn't sink
-        if (entity is BoatEntity && !(forward && back) && flight) {
+        if (entity is AbstractBoat && !(forward && back) && flight) {
             EntityUtil.updateVelocityY(entity, 0.025)
         }
 
@@ -85,7 +84,7 @@ object EntitySpeed : Module() {
         } else {
             if (jump) {
                 EntityUtil.updateVelocityY(entity, speed)
-            } else if (forward || back) if (wobble) mc.player?.age?.toDouble()
+            } else if (forward || back) if (wobble) mc.player?.tickCount?.toDouble()
                 ?.let { sin(it) } else 0.0.let {
                 EntityUtil.updateVelocityY(
                     entity,
@@ -93,7 +92,7 @@ object EntitySpeed : Module() {
                 )
             }
         }
-        if (entity is HorseEntity) {
+        if (entity is Horse) {
             entity.yaw = mc.player?.yaw!!
         }
     }
@@ -103,7 +102,7 @@ object EntitySpeed : Module() {
         Listener<RenderGuiEvent>({
             val boat = boat ?: return@Listener
             boat.yaw = mc.player?.yaw!!
-            boat.setInputs(
+            boat.setInput(
                 false,
                 false,
                 false,
@@ -111,6 +110,6 @@ object EntitySpeed : Module() {
             ) // Make sure the boat doesn't turn etc (params: isLeftDown, isRightDown, isForwardDown, isBackDown)
         })
 
-    private val boat: BoatEntity?
-        get() = if (mc.player?.vehicle != null && mc.player?.vehicle is BoatEntity) mc.player?.vehicle as BoatEntity? else null
+    private val boat: AbstractBoat?
+        get() = if (mc.player?.vehicle != null && mc.player?.vehicle is AbstractBoat) mc.player?.vehicle as AbstractBoat? else null
 }

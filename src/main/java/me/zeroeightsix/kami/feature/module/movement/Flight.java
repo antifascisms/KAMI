@@ -7,11 +7,10 @@ import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.hidden.PlayerMovementSpoofer;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.util.EntityUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameMode;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.GameType;
 @Module.Info(category = Module.Category.MOVEMENT, description = "Makes the player fly", name = "Flight")
 public class Flight extends Module {
 
@@ -24,17 +23,17 @@ public class Flight extends Module {
 
     @EventHandler
     private Listener<TickEvent.InGame> updateListener = new Listener<>(event -> {
-        ClientPlayerEntity player = event.getPlayer();
+        LocalPlayer player = event.getPlayer();
         switch (mode) {
             case STATIC:
                 player.abilities.flying = false;
-                player.setVelocity(Vec3d.ZERO);
+                player.setVelocity(Vec3.ZERO);
                 player.flyingSpeed = speed;
 
-                if (mc.options.keyJump.isPressed()) {
+                if (mc.options.keyJump.isDown()) {
                     player.addVelocity(0, speed, 0);
                 }
-                if (mc.options.keySneak.isPressed()) {
+                if (mc.options.keyShift.isDown()) {
                     player.addVelocity(0, -speed, 0);
                 }
                 break;
@@ -45,14 +44,14 @@ public class Flight extends Module {
                 player.abilities.allowFlying = true;
                 break;
             case PACKET:
-                if (player.isDead()) return;
+                if (player.isDeadOrDying()) return;
 
                 int angle;
 
-                boolean forward = mc.options.keyForward.isPressed();
-                boolean left = mc.options.keyLeft.isPressed();
-                boolean right = mc.options.keyRight.isPressed();
-                boolean back = mc.options.keyBack.isPressed();
+                boolean forward = mc.options.keyUp.isDown();
+                boolean left = mc.options.keyLeft.isDown();
+                boolean right = mc.options.keyRight.isDown();
+                boolean back = mc.options.keyDown.isDown();
 
                 if (left && right) angle = forward ? 0 : back ? 180 : -1;
                 else if (forward && back) angle = left ? -90 : (right ? 90 : -1);
@@ -69,10 +68,10 @@ public class Flight extends Module {
 
                 EntityUtil.updateVelocityY(player, 0);
 
-                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3d(player.getX() + player.getVelocity().x, player.getY() + (MinecraftClient.getInstance().options.keyJump.isPressed() ? 0.0622 : 0) - (MinecraftClient.getInstance().options.keySneak.isPressed() ? 0.0622 : 0), player.getZ() + player.getVelocity().z),
+                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3(player.getX() + player.getVelocity().x, player.getY() + (Minecraft.getInstance().options.keyJump.isDown() ? 0.0622 : 0) - (Minecraft.getInstance().options.keyShift.isDown() ? 0.0622 : 0), player.getZ() + player.getVelocity().z),
                         PlayerMovementSpoofer.Priority.NORMAL,
                         PlayerMovementSpoofer.Mode.INSTANT);
-                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3d(player.getX() + player.getVelocity().x, player.getY() - 42069 /* nice */, player.getZ() + player.getVelocity().z),
+                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3(player.getX() + player.getVelocity().x, player.getY() - 42069 /* nice */, player.getZ() + player.getVelocity().z),
                         PlayerMovementSpoofer.Priority.NORMAL,
                         PlayerMovementSpoofer.Mode.INSTANT);
                 break;

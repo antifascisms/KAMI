@@ -1,6 +1,6 @@
 {
     "required": true,
-    "compatibilityLevel": "JAVA_8",
+    "compatibilityLevel": "JAVA_21",
     "package": "me.zeroeightsix.kami.mixin.client",
     "client": [
         "IBackedConfigLeaf",
@@ -69,5 +69,8 @@
         "MixinRenderTickCounter",
         "MixinStriderEntity",
         "MixinWorldRenderer"
-    ]
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
 }

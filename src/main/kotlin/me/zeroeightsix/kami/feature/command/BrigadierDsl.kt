@@ -12,7 +12,6 @@ import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
-
 @DslMarker
 @Target(AnnotationTarget.TYPE)
 annotation class BrigadierDsl

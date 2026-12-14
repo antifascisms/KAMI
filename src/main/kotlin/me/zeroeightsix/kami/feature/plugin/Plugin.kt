@@ -3,7 +3,6 @@ package me.zeroeightsix.kami.feature.plugin
 import me.zeroeightsix.kami.feature.Feature
 import me.zeroeightsix.kami.feature.FeatureManager
 import me.zeroeightsix.kami.feature.FullFeature
-
 open class Plugin(
     name: String,
     description: String,

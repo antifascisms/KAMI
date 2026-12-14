@@ -9,15 +9,15 @@ import me.zeroeightsix.kami.mixin.client.IEntitySelector
 import me.zeroeightsix.kami.util.Friends
 import me.zeroeightsix.kami.util.Wrapper
 import me.zeroeightsix.kami.util.text
-import net.minecraft.client.network.PlayerListEntry
-import net.minecraft.command.EntitySelector
-import net.minecraft.command.argument.EntityArgumentType
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
-import net.minecraft.text.MutableText
-import net.minecraft.util.Formatting.GOLD
-import net.minecraft.util.Formatting.ITALIC
-import net.minecraft.util.Formatting.YELLOW
+import net.minecraft.client.multiplayer.PlayerInfo
+import net.minecraft.commands.arguments.selector.EntitySelector
+import net.minecraft.commands.arguments.EntityArgument
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
+import net.minecraft.ChatFormatting.GOLD
+import net.minecraft.ChatFormatting.ITALIC
+import net.minecraft.ChatFormatting.YELLOW
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -25,9 +25,8 @@ import java.net.URL
 import java.util.Scanner
 import java.util.function.BiFunction
 import java.util.function.Function
-
 object FriendCommand : Command() {
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("friend") {
             literal("list") {
                 does {
@@ -38,7 +37,7 @@ object FriendCommand : Command() {
                         return@does 0
                     }
 
-                    var text: MutableText? = null
+                    var text: MutableComponent? = null
                     Friends.friends
                         .mapNotNull { obj: GameProfile -> obj.name }
                         .forEach { s: String ->
@@ -66,7 +65,7 @@ object FriendCommand : Command() {
             literal("add") {
                 then(
                     createFriendArgument(
-                        Function { entry: PlayerListEntry ->
+                        Function { entry: PlayerInfo ->
                             if (Friends.isFriend(entry.profile.name)) {
                                 return@Function FAILED_EXCEPTION.create(
                                     "That player is already your friend!"
@@ -74,7 +73,7 @@ object FriendCommand : Command() {
                             }
                             null
                         },
-                        { entry: PlayerListEntry, source: KamiCommandSource ->
+                        { entry: PlayerInfo, source: KamiCommandSource ->
                             Friends.addFriend(entry.profile)
                             source replyWith text(GOLD) {
                                 +"Added "
@@ -89,7 +88,7 @@ object FriendCommand : Command() {
             literal("remove") {
                 then(
                     createFriendArgument(
-                        Function { entry: PlayerListEntry ->
+                        Function { entry: PlayerInfo ->
                             if (!Friends.isFriend(entry.profile.name)) {
                                 return@Function FAILED_EXCEPTION.create(
                                     "That player isn't your friend!"
@@ -97,7 +96,7 @@ object FriendCommand : Command() {
                             }
                             null
                         },
-                        { entry: PlayerListEntry, source: KamiCommandSource ->
+                        { entry: PlayerInfo, source: KamiCommandSource ->
                             Friends.removeFriend(entry.profile)
                             source replyWith text(GOLD) {
                                 +"Removed "
@@ -114,28 +113,28 @@ object FriendCommand : Command() {
 
     private val FAILED_EXCEPTION =
         DynamicCommandExceptionType { o: Any ->
-            LiteralText(o.toString())
+            Component.literal(o.toString())
         }
 
     private fun createFriendArgument(
-        fail: Function<PlayerListEntry, CommandSyntaxException?>,
-        function: BiFunction<PlayerListEntry, KamiCommandSource, Int>
-    ): RequiredArgumentBuilder<CommandSource, EntitySelector> {
-        return RequiredArgumentBuilder.argument<CommandSource, EntitySelector>(
+        fail: Function<PlayerInfo, CommandSyntaxException?>,
+        function: BiFunction<PlayerInfo, KamiCommandSource, Int>
+    ): RequiredArgumentBuilder<SharedSuggestionProvider, EntitySelector> {
+        return RequiredArgumentBuilder.argument<SharedSuggestionProvider, EntitySelector>(
             "friend",
-            EntityArgumentType.player()
+            EntityArgument.player()
         )
             .executes { ctx ->
                 val selector: EntitySelector = "friend" from ctx
                 val optionalPlayer =
-                    Wrapper.getMinecraft().networkHandler!!.playerList.stream()
-                        .filter { playerListEntry: PlayerListEntry ->
+                    Wrapper.getMinecraft().connection!!.onlinePlayers.betweenClosedStream()
+                        .filter { playerListEntry: PlayerInfo ->
                             val playerName = (selector as IEntitySelector).playerName
                             if (playerName != null) {
                                 return@filter playerListEntry.profile.name
                                     .equals(playerName, ignoreCase = true)
                             } else {
-                                return@filter playerListEntry.profile.id == (selector as IEntitySelector).uuid
+                                return@filter playerListEntry.profile.id == (selector as IEntitySelector).uUID
                             }
                         }.findAny()
                 if (optionalPlayer.isPresent) {
@@ -162,7 +161,7 @@ object FriendCommand : Command() {
             conn.doInput = true
             conn.requestMethod = "POST"
             val os = conn.outputStream
-            os.write(data.toByteArray(charset("UTF-8")))
+            os.save(data.toByteArray(charset("UTF-8")))
             os.close()
             // read the response
             val input: InputStream = BufferedInputStream(conn.inputStream)

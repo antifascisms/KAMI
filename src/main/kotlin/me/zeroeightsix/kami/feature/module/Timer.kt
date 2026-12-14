@@ -2,7 +2,6 @@ package me.zeroeightsix.kami.feature.module
 
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zeroeightsix.kami.mixin.client.MixinRenderTickCounter
-
 /**
  * @see MixinRenderTickCounter
  */

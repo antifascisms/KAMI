@@ -8,16 +8,15 @@ import me.zeroeightsix.kami.feature.command.Command;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.mixin.client.IChatMessageC2SPacket;
 import me.zeroeightsix.kami.mixin.client.IChatMessageS2CPacket;
-import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.text.LiteralText;
+import net.minecraft.network.protocol.game.ServerboundChatPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.chat.Component;
 
 import java.nio.CharBuffer;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
 @Module.Info(name = "ChatEncryption", description = "Encrypts and decrypts chat messages (Delimiter %)", category = Module.Category.MISC)
 public class ChatEncryption extends Module {
 
@@ -34,8 +33,8 @@ public class ChatEncryption extends Module {
 
     @EventHandler
     private Listener<PacketEvent.Send> sendListener = new Listener<>(event -> {
-        if (event.getPacket() instanceof ChatMessageC2SPacket) {
-            String s = ((ChatMessageC2SPacket) event.getPacket()).getChatMessage();
+        if (event.getPacket() instanceof ServerboundChatPacket) {
+            String s = ((ServerboundChatPacket) event.getPacket()).getMessage();
             if (delim) {
                 if (!s.startsWith("%")) return;
                 s = s.substring(1);
@@ -63,8 +62,8 @@ public class ChatEncryption extends Module {
 
     @EventHandler
     private Listener<PacketEvent.Receive> receiveListener = new Listener<>(event -> {
-        if (event.getPacket() instanceof GameMessageS2CPacket) {
-            String s = ((GameMessageS2CPacket) event.getPacket()).getMessage().getString();
+        if (event.getPacket() instanceof ClientboundSystemChatPacket) {
+            String s = ((ClientboundSystemChatPacket) event.getPacket()).getMessage().getString();
 
             Matcher matcher = CHAT_PATTERN.matcher(s);
             String username = "unnamed";
@@ -88,7 +87,7 @@ public class ChatEncryption extends Module {
                     break;
             }
 
-            ((IChatMessageS2CPacket) event.getPacket()).setMessage(new LiteralText(Command.SECTION_SIGN + "b" + username + Command.SECTION_SIGN + "r: " + builder.toString()));
+            ((IChatMessageS2CPacket) event.getPacket()).setMessage(Component.literal(Command.SECTION_SIGN + "b" + username + Command.SECTION_SIGN + "r: " + builder.toString()));
         }
     });
 
@@ -130,7 +129,7 @@ public class ChatEncryption extends Module {
     }
 
     private static <K, V> Map<V, K> reverseMap(Map<K, V> map) {
-        return map.entrySet().stream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
+        return map.entrySet().betweenClosedStream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
     }
 
     private enum EncryptionMode {

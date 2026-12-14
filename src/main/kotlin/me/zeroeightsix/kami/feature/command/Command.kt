@@ -6,23 +6,22 @@ import me.zeroeightsix.kami.KamiMod
 import me.zeroeightsix.kami.feature.Feature
 import me.zeroeightsix.kami.feature.FindFeature
 import me.zeroeightsix.kami.mc
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
-import net.minecraft.text.MutableText
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
 import java.util.regex.Pattern
-
 @FindFeature(findDescendants = true)
 abstract class Command : Feature {
 
     override var hidden: Boolean = true
     override var name: String = javaClass.simpleName
 
-    abstract fun register(dispatcher: CommandDispatcher<CommandSource>)
+    abstract fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>)
 
     @Deprecated("")
-    class ChatMessage(text: String?) : LiteralText(text) {
+    class ChatMessage(text: String?) : Component.literal(text) {
         var text: String
-        override fun copy(): LiteralText? {
+        override fun copy(): TextComponent? {
             return ChatMessage(text)
         }
 
@@ -39,12 +38,12 @@ abstract class Command : Feature {
         }
     }
 
-    protected infix fun CommandSource.replyWith(with: MutableText) = (this as? KamiCommandSource)?.sendFeedback(with)
-    protected infix fun <S : CommandSource> CommandContext<S>.replyWith(with: MutableText) = this.source replyWith with
+    protected infix fun SharedSuggestionProvider.replyWith(with: MutableComponent) = (this as? KamiCommandSource)?.sendFeedback(with)
+    protected infix fun <S : SharedSuggestionProvider> CommandContext<S>.replyWith(with: MutableComponent) = this.source replyWith with
 
     companion object {
         @JvmField
-        var dispatcher = CommandDispatcher<CommandSource>()
+        var dispatcher = CommandDispatcher<SharedSuggestionProvider>()
 
         @JvmField
         var SECTION_SIGN = '\u00A7'

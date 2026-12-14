@@ -5,11 +5,10 @@ import me.zero.alpine.listener.EventHandler;
 import me.zero.alpine.listener.Listener;
 import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.Module;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.entity.PlayerModelPart;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.PlayerModelPart;
 
 import java.util.Random;
-
 @Module.Info(name = "SkinFlicker", description = "Toggle the jacket layer rapidly for a cool skin effect", category = Module.Category.MISC)
 public class SkinFlicker extends Module {
 
@@ -41,22 +40,22 @@ public class SkinFlicker extends Module {
 
     @EventHandler
     private Listener<TickEvent.InGame> updateListener = new Listener<>(event -> {
-        ClientPlayerEntity player = event.getPlayer();
+        LocalPlayer player = event.getPlayer();
 
         switch (mode) {
             case RANDOM:
-                if (player.age % slowness != 0) return;
-                mc.options.togglePlayerModelPart(PlayerModelPart.values()[r.nextInt(len)]);
+                if (player.tickCount % slowness != 0) return;
+                mc.options.toggleModelPart(PlayerModelPart.values()[r.nextInt(len)]);
                 break;
             case VERTICAL:
             case HORIZONTAL:
-                int i = (player.age / slowness) % (PARTS_HORIZONTAL.length * 2); // *2 for on/off
+                int i = (player.tickCount / slowness) % (PARTS_HORIZONTAL.length * 2); // *2 for on/off
                 boolean on = false;
                 if (i >= PARTS_HORIZONTAL.length) {
                     on = true;
                     i -= PARTS_HORIZONTAL.length;
                 }
-                mc.options.setPlayerModelPart(mode == FlickerMode.VERTICAL ? PARTS_VERTICAL[i] : PARTS_HORIZONTAL[i], on);
+                mc.options.setModelPart(mode == FlickerMode.VERTICAL ? PARTS_VERTICAL[i] : PARTS_HORIZONTAL[i], on);
         }
     });
 

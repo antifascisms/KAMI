@@ -9,7 +9,6 @@ import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.settingInterface
 import me.zeroeightsix.kami.util.Bind
 import java.util.concurrent.CompletableFuture
-
 class BindArgumentType private constructor() : ArgumentType<Bind> {
     companion object {
         fun bind(): BindArgumentType = BindArgumentType()

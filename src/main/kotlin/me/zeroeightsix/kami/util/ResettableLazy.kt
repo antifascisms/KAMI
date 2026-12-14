@@ -1,5 +1,4 @@
 package me.zeroeightsix.kami.util
-
 class ResettableLazy<T>(private var initializer: () -> T) : Lazy<T> {
 
     private var inner = Inner()

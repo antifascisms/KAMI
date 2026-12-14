@@ -10,11 +10,10 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import me.zeroeightsix.kami.feature.FeatureManager.features
 import me.zeroeightsix.kami.feature.FullFeature
 import me.zeroeightsix.kami.feature.HasBind
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
 import java.util.NoSuchElementException
 import java.util.concurrent.CompletableFuture
-
 class FeatureArgumentType<T>(val clazz: Class<T>) : ArgumentType<T> {
     @Throws(CommandSyntaxException::class)
     override fun parse(reader: StringReader): T {
@@ -33,7 +32,7 @@ class FeatureArgumentType<T>(val clazz: Class<T>) : ArgumentType<T> {
         context: CommandContext<S>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
-        return CommandSource.suggestMatching(
+        return SharedSuggestionProvider.suggest(
             features.filter { clazz.isInstance(it) }.map { it.name },
             builder
         )
@@ -47,7 +46,7 @@ class FeatureArgumentType<T>(val clazz: Class<T>) : ArgumentType<T> {
         private val EXAMPLES: Collection<String> = listOf("Aura", "CameraClip", "Flight")
         val INVALID_MODULE_EXCEPTION =
             DynamicCommandExceptionType { obj ->
-                LiteralText("Unknown feature '$obj'")
+                Component.literal("Unknown feature '$obj'")
             }
 
         fun fullFeature(): FeatureArgumentType<FullFeature> = FeatureArgumentType(FullFeature::class.java)

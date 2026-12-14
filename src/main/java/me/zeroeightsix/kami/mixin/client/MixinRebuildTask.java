@@ -3,23 +3,23 @@ package me.zeroeightsix.kami.mixin.client;
 import me.zeroeightsix.kami.feature.module.ESP;
 import me.zeroeightsix.kami.util.OutlineVertexConsumer;
 import me.zeroeightsix.kami.world.KamiRenderLayers;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.client.render.*;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
-import net.minecraft.client.render.chunk.ChunkBuilder;
-import net.minecraft.client.render.chunk.ChunkOcclusionDataBuilder;
-import net.minecraft.client.render.chunk.ChunkRendererRegion;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.BlockRenderView;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.ChunkBufferBuilderPack;
+import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import net.minecraft.client.renderer.chunk.VisGraph;
+import net.minecraft.client.renderer.chunk.RenderChunkRegion;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -32,12 +32,11 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.lwjgl.opengl.GL11C.GL_QUADS;
-
-@Mixin(targets = "net.minecraft.client.render.chunk.ChunkBuilder$BuiltChunk$RebuildTask")
+@Mixin(targets = "net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.RenderChunk.RebuildTask")
 public class MixinRebuildTask {
 
-    @Inject(method = "render(FFFLnet/minecraft/client/render/chunk/ChunkBuilder$ChunkData;Lnet/minecraft/client/render/chunk/BlockBufferBuilderStorage;)Ljava/util/Set;", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/util/math/MatrixStack;translate(DDD)V", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
-    public void onPop(float f, float g, float h, ChunkBuilder.ChunkData chunkData, BlockBufferBuilderStorage blockBufferBuilderStorage, CallbackInfoReturnable<Set<BlockEntity>> cir, int i, BlockPos blockPos, BlockPos blockPos2, ChunkOcclusionDataBuilder chunkOcclusionDataBuilder, Set set, ChunkRendererRegion chunkRendererRegion, MatrixStack matrixStack, Random random, BlockRenderManager blockRenderManager, Iterator var15, BlockPos blockPos3, BlockState blockState, RenderLayer renderLayer2, BufferBuilder bufferBuilder2) {
+    @Inject(method = "render(FFFLnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher$CompiledChunk;Lnet/minecraft/client/renderer/ChunkBufferBuilderPack;)Ljava/util/Set;", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
+    public void onPop(float f, float g, float h, ChunkRenderDispatcher.CompiledChunk chunkData, ChunkBufferBuilderPack blockBufferBuilderStorage, CallbackInfoReturnable<Set<BlockEntity>> cir, int i, BlockPos blockPos, BlockPos blockPos2, VisGraph chunkOcclusionDataBuilder, Set set, RenderChunkRegion chunkRendererRegion, PoseStack matrixStack, Random random, BlockRenderDispatcher blockRenderManager, Iterator var15, BlockPos blockPos3, BlockState blockState, RenderLayer renderLayer2, BufferBuilder bufferBuilder2) {
         Block block = blockState.getBlock();
         IChunkData iChunkData = (IChunkData) chunkData;
         VertexConsumer consumer = null;
@@ -91,21 +90,21 @@ public class MixinRebuildTask {
         }
     }
 
-    private static boolean renderFlatUnlit(BlockRenderManager manager, BlockState blockState, BlockPos blockPos, BlockRenderView blockRenderView, MatrixStack matrixStack, VertexConsumer vertexConsumer, Random random) {
-        BlockRenderType blockRenderType = blockState.getRenderType();
-        if (blockRenderType != BlockRenderType.MODEL) return false;
+    private static boolean renderFlatUnlit(BlockRenderDispatcher manager, BlockState blockState, BlockPos blockPos, BlockAndTintGetter blockRenderView, PoseStack matrixStack, VertexConsumer vertexConsumer, Random random) {
+        RenderShape blockRenderType = blockState.getRenderShape();
+        if (blockRenderType != RenderShape.MODEL) return false;
 
         boolean ret = false;
 
-        Vec3d vec3d = blockState.getModelOffset(blockRenderView, blockPos);
+        Vec3 vec3d = blockState.getOffset(blockRenderView, blockPos);
         matrixStack.translate(vec3d.x, vec3d.y, vec3d.z);
 
-        long seed = blockState.getRenderingSeed(blockPos);
+        long seed = blockState.getSeed(blockPos);
         BakedModel bakedModel = manager.getModel(blockState);
         for (Direction direction : Direction.values()) {
             BlockPos side = blockPos.offset(direction);
             BlockState sideState = blockRenderView.getBlockState(side);
-            if (ESP.INSTANCE.getBlockTargets().get(sideState.getBlock()) != null && !Block.shouldDrawSide(blockState, blockRenderView, blockPos, direction)) continue;
+            if (ESP.INSTANCE.getBlockTargets().get(sideState.getBlock()) != null && !Block.shouldRenderFace(blockState, blockRenderView, blockPos, direction)) continue;
 
             random.setSeed(seed);
 
@@ -127,11 +126,11 @@ public class MixinRebuildTask {
         return ret;
     }
 
-    private static void renderQuadsFlatUnlit(BlockRenderManager manager, BlockRenderView blockRenderView, BlockState blockState, BlockPos blockPos, int i, int j, MatrixStack matrixStack, VertexConsumer vertexConsumer, List<BakedQuad> list) {
+    private static void renderQuadsFlatUnlit(BlockRenderDispatcher manager, BlockAndTintGetter blockRenderView, BlockState blockState, BlockPos blockPos, int i, int j, PoseStack matrixStack, VertexConsumer vertexConsumer, List<BakedQuad> list) {
         IBlockModelRenderer renderer = (IBlockModelRenderer) manager.getModelRenderer();
-        MatrixStack.Entry model = matrixStack.peek();
+        PoseStack.Pose model = matrixStack.last();
         for (BakedQuad quad : list) {
-            float quadBrightness = blockRenderView.getBrightness(quad.getFace(), quad.hasShade());
+            float quadBrightness = blockRenderView.getShade(quad.getDirection(), quad.isShade());
             renderer.callRenderQuad(blockRenderView, blockState, blockPos, vertexConsumer, model, quad, quadBrightness, quadBrightness, quadBrightness, quadBrightness, i, i, i, i, j);
         }
     }

@@ -11,7 +11,6 @@ import me.zeroeightsix.kami.gui.ImguiDSL.get
 import me.zeroeightsix.kami.gui.ImguiDSL.plus
 import me.zeroeightsix.kami.gui.windows.Settings
 import me.zeroeightsix.kami.util.Bind
-
 private fun <T, R> inputButton(text: String, value: T, hoverText: String?, width: Float? = null, onHover: () -> R): R? {
     val frameHeight = ImGui.getFrameHeight()
     val framePaddingY = ImGui.getStyle().framePaddingY

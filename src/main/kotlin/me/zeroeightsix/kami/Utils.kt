@@ -31,32 +31,31 @@ import me.zeroeightsix.kami.mixin.extend.getStack
 import me.zeroeightsix.kami.util.Friends
 import me.zeroeightsix.kami.util.minus
 import me.zeroeightsix.kami.util.plus
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.Element
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.gui.screen.ingame.AbstractFurnaceScreen
-import net.minecraft.client.gui.screen.ingame.BookEditScreen
-import net.minecraft.client.gui.screen.ingame.CraftingScreen
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen
-import net.minecraft.client.gui.screen.ingame.SignEditScreen
-import net.minecraft.client.gui.screen.recipebook.RecipeBookWidget
-import net.minecraft.client.gui.widget.TextFieldWidget
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.Entity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.predicate.item.ItemPredicate
-import net.minecraft.util.math.Matrix3f
-import net.minecraft.util.math.Matrix4f
-import net.minecraft.util.math.Quaternion
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.events.GuiEventListener
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen
+import net.minecraft.client.gui.screens.inventory.BookEditScreen
+import net.minecraft.client.gui.screens.inventory.CraftingScreen
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
+import net.minecraft.client.gui.screens.inventory.SignEditScreen
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent
+import net.minecraft.client.gui.components.EditBox
+import com.mojang.blaze3d.vertex.VertexConsumer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.advancements.critereon.ItemPredicate
+import org.joml.Matrix3f
+import org.joml.Matrix4f
+import org.joml.Quaternionf
+import net.minecraft.world.phys.Vec3
 import java.util.Optional
 import java.util.stream.Stream
 import kotlin.reflect.KMutableProperty0
-
-val mc: MinecraftClient = MinecraftClient.getInstance()
+val mc: Minecraft = Minecraft.getInstance()
 
 // / Quality of life and primitive extensions
 
@@ -119,7 +118,7 @@ private class UnreachableError : Error()
 
 fun unreachable(): Nothing = throw UnreachableError()
 
-fun PlayerEntity.isFriend() = Friends.isFriend(this.gameProfile.name)
+fun Player.isFriend() = Friends.isFriend(this.gameProfile.name)
 
 // / Collection/iterable utilities
 
@@ -155,7 +154,7 @@ class CyclingIterator<T>(private val iterable: Iterable<T>) : Iterator<T> {
 fun ConfigNode.flattenedStream(): Stream<ConfigLeaf<*>> {
     return when (this) {
         is ConfigBranch -> {
-            items.stream().flatMap { it.flattenedStream() }
+            items.betweenClosedStream().flatMap { it.flattenedStream() }
         }
         is ConfigLeaf<*> -> {
             Stream.of(this)
@@ -177,28 +176,28 @@ inline fun <T> Iterable<T>.sumByFloat(selector: (T) -> Float): Float {
 
 // / Math
 
-inline fun MatrixStack.matrix(block: () -> Unit) {
+inline fun PoseStack.matrix(block: () -> Unit) {
     push()
     block()
     pop()
 }
 
-fun MatrixStack.push(entry: MatrixStack.Entry) = getStack().addLast(entry)
+fun PoseStack.push(entry: PoseStack.Pose) = getStack().addLast(entry)
 
-fun createIdentityMatrixStackEntry(): MatrixStack.Entry {
+fun createIdentityMatrixStackEntry(): PoseStack.Pose {
     val model = Matrix4f()
-    model.loadIdentity()
+    model.setIdentity()
     val normal = Matrix3f()
-    normal.loadIdentity()
-    return `IMatrixStack$Entry`.create(model, normal)
+    normal.setIdentity()
+    return `IMatrixStack$Entry`.item(model, normal)
 }
 
-operator fun Vec3d.times(factor: Double): Vec3d = multiply(factor)
+operator fun Vec3.times(factor: Double): Vec3 = multiply(factor)
 
-fun noBobbingCamera(matrixStack: MatrixStack, block: () -> Unit) {
+fun noBobbingCamera(matrixStack: PoseStack, block: () -> Unit) {
     with(matrixStack) {
         val entry = createIdentityMatrixStackEntry()
-        entry.model.multiply(mc.gameRenderer.getBasicProjectionMatrix(mc.gameRenderer.camera, mc.tickDelta, true))
+        entry.model.multiply(mc.gameRenderer.getBasicProjectionMatrix(mc.gameRenderer.camera, mc.frameTime, true))
         push(entry)
         mc.gameRenderer.loadProjectionMatrix(entry.model)
 
@@ -209,16 +208,16 @@ fun noBobbingCamera(matrixStack: MatrixStack, block: () -> Unit) {
     }
 }
 
-fun Matrix4f.multiplyMatrix(q: Quaternion) = Quaternion(
-    a00 * q.x + a01 * q.y + a02 * q.z + a03 * q.w,
-    a10 * q.x + a11 * q.y + a12 * q.z + a13 * q.w,
-    a20 * q.x + a21 * q.y + a22 * q.z + a23 * q.w,
-    a30 * q.x + a31 * q.y + a32 * q.z + a33 * q.w
+fun Matrix4f.multiplyMatrix(q: Quaternionf) = Quaternionf(
+    a00 * q.x + a01 * q.y + a02 * q.z + a03 * q.r(),
+    a10 * q.x + a11 * q.y + a12 * q.z + a13 * q.r(),
+    a20 * q.x + a21 * q.y + a22 * q.z + a23 * q.r(),
+    a30 * q.x + a31 * q.y + a32 * q.z + a33 * q.r()
 )
 
-fun Quaternion.toScreen(): Quaternion {
+fun Quaternionf.toScreen(): Quaternionf {
     val newW = 1.0f / w * 0.5f
-    return Quaternion(
+    return Quaternionf(
         x * newW + 0.5f,
         y * newW + 0.5f,
         z * newW + 0.5f,
@@ -227,9 +226,9 @@ fun Quaternion.toScreen(): Quaternion {
 }
 
 val Entity.prevPos
-    get() = Vec3d(prevX, prevY, prevZ)
+    get() = Vec3(prevX, prevY, prevZ)
 
-fun Entity.getInterpolatedPos(tickDelta: Float = mc.tickDelta): Vec3d {
+fun Entity.getInterpolatedPos(tickDelta: Float = mc.frameTime): Vec3 {
     val prev = prevPos
     return prev + (pos - prev) * tickDelta.toDouble()
 }
@@ -237,20 +236,20 @@ fun Entity.getInterpolatedPos(tickDelta: Float = mc.tickDelta): Vec3d {
 // / Minecraft
 
 /**
- * Whether or not this [Element] is actively consuming keypresses.
+ * Whether or not this [GuiEventListener] is actively consuming keypresses.
  *
- * In effect, only `true` if `this` is a [TextFieldWidget] and [TextFieldWidget.isActive]
+ * In effect, only `true` if `this` is a [EditBox] and [EditBox.isActive]
  */
-val Element.expectingInput: Boolean
-    get() = this is TextFieldWidget && this.isActive
+val GuiEventListener.expectingInput: Boolean
+    get() = this is EditBox && this.isActive
 
 /**
- * Whether or not this [RecipeBookWidget] is open and the player is not in spectator
+ * Whether or not this [RecipeBookComponent] is open and the player is not in spectator
  */
-val RecipeBookWidget.expectingInput: Boolean
+val RecipeBookComponent.expectingInput: Boolean
     // This check 'should' also cover whether or not the search field is active,
     // but, said field is private and is not worth an accessor.
-    get() = this.isOpen && !(mc.player?.isSpectator == true)
+    get() = this.isVisible && !(mc.player?.isSpectator == true)
 
 /**
  * Whether or not this [Screen] is expecting input.
@@ -265,10 +264,10 @@ val RecipeBookWidget.expectingInput: Boolean
 val Screen.expectingInput: Boolean
     get() = this is SignEditScreen ||
         this is BookEditScreen ||
-        this is CreativeInventoryScreen ||
+        this is CreativeModeInventoryScreen ||
         (this is AbstractFurnaceScreen<*> && this.recipeBook.expectingInput) ||
         (this is CraftingScreen && this.recipeBookWidget.expectingInput) ||
-        this.focused?.expectingInput == true
+        this.bordered?.expectingInput == true
 
 data class Colour(val a: Float, val r: Float, val g: Float, val b: Float) {
     fun asInts() = intArrayOf((a * 255).toInt(), (r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt())
@@ -298,7 +297,7 @@ data class Colour(val a: Float, val r: Float, val g: Float, val b: Float) {
     }
 }
 
-inline fun VertexConsumer.vertex(vec: Vec3d) = this.vertex(vec.x, vec.y, vec.z)
+inline fun VertexConsumer.vertex(vec: Vec3) = this.vertex(vec.x, vec.y, vec.z)
 
 fun VertexConsumer.colour(colour: Colour) = this.color(colour.r, colour.g, colour.b, colour.a)
 
@@ -309,7 +308,7 @@ fun <K, V> MutableMap<K, V>.put(p: Pair<K, V>) {
 fun String.replaceAll(chars: Iterable<Char>, replacement: String): String {
     var s = this
     for (c in chars) {
-        s = s.replace("$c", replacement)
+        s = s.updateOrDestroy("$c", replacement)
     }
     return s
 }
@@ -322,12 +321,12 @@ operator fun Iterable<ItemPredicate>.contains(i: ItemStack): Boolean {
     return false
 }
 
-operator fun Iterable<ItemPredicate>.contains(i: Item) = i.defaultStack in this
+operator fun Iterable<ItemPredicate>.contains(i: Item) = i.defaultInstance in this
 
 // just a kotliny shortcut
 // unfortunately can't add static extensions
 fun itemPredicate(applyFun: ItemPredicate.Builder.() -> Unit) =
-    ItemPredicate.Builder.create().apply(applyFun).build()
+    ItemPredicate.Builder.item().apply(applyFun).build()
 
 // i dont condone python but this is really cool
 operator fun String.times(factor: Int) = this.repeat(factor)

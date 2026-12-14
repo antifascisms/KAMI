@@ -7,8 +7,7 @@ import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PacketEvent
 import me.zeroeightsix.kami.gui.ImguiDSL.imgui
 import me.zeroeightsix.kami.gui.text.CompiledText
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket
-
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
 @Module.Info(
     name = "AutoGG",
     category = Module.Category.MISC,
@@ -49,8 +48,8 @@ object AutoGG : Module() {
     @EventHandler
     private val listener = Listener({ event: PacketEvent.Receive ->
         if (lastUpdate + updateLimit <= System.currentTimeMillis() &&
-            event.packet is GameMessageS2CPacket &&
-            event.packet.senderUuid == emptyUuid
+            event.packet is ClientboundSystemChatPacket &&
+            event.packet.sender == emptyUuid
         ) {
             val chatMessage = event.packet.message.string
             if (triggers.any { chatMessage.contains(it, ignoreCase = false) }) {

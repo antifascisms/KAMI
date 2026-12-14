@@ -13,26 +13,26 @@ import me.zeroeightsix.kami.mixin.client.IMatrix4f
 import me.zeroeightsix.kami.mixin.client.IMatrixStack
 import me.zeroeightsix.kami.mixin.client.IMinecraftClient
 import me.zeroeightsix.kami.mixin.duck.CanDisableCaching
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.input.Input
-import net.minecraft.client.render.Camera
-import net.minecraft.client.render.GameRenderer
-import net.minecraft.client.util.InputUtil
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.Matrix4f
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.Minecraft
+import net.minecraft.client.player.ClientInput
+import net.minecraft.client.Camera
+import net.minecraft.client.renderer.GameRenderer
+import com.mojang.blaze3d.platform.InputConstants
+import com.mojang.blaze3d.vertex.PoseStack
+import org.joml.Matrix4f
+import net.minecraft.world.phys.Vec3
 
 // TODO: These could be extension properties
 
-fun MinecraftClient.openChatScreen(text: String) = (this as IMinecraftClient).callOpenChatScreen(text)
+fun Minecraft.openChatScreen(text: String) = (this as IMinecraftClient).callOpenChatScreen(text)
 
-fun InputUtil.Type.getMap(): Int2ObjectMap<InputUtil.Key> = (this as IInputUtilType).map
+fun InputConstants.Type.getMap(): Int2ObjectMap<InputConstants.Key> = (this as IInputUtilType).map
 
-fun MatrixStack.getStack(): Deque<MatrixStack.Entry> = (this as IMatrixStack).stack
+fun PoseStack.getStack(): Deque<PoseStack.Pose> = (this as IMatrixStack).stack
 
 // `i` prefix as in 'interface'. This is because the signatures otherwise clashes with those from minecraft.
 // The compiler accepts this, but complains, so we make it happy by prepending 'i'.
-var Camera.ipos: Vec3d
+var Camera.ipos: Vec3
     get() = pos
     set(value) = (this as ICamera).callSetPos(value)
 
@@ -42,7 +42,7 @@ fun Input.update(from: Input) = (this as ExtendedInput).update(from)
 
 fun GameRenderer.setRenderHand(renderHand: Boolean) = (this as IGameRenderer).setRenderHand(renderHand)
 
-var MinecraftClient.itemUseCooldown: Int
+var Minecraft.itemUseCooldown: Int
     get() = (this as IMinecraftClient).itemUseCooldown
     set(value) = (this as IMinecraftClient).setItemUseCooldown(value)
 

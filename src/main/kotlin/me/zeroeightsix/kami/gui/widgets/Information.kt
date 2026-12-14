@@ -4,7 +4,6 @@ import me.zeroeightsix.kami.Colour
 import me.zeroeightsix.kami.gui.ImguiDSL.imgui
 import me.zeroeightsix.kami.gui.text.CompiledText
 import me.zeroeightsix.kami.gui.text.VarMap
-
 object Information : TextPinnableWidget(
     "Information",
     mutableListOf(

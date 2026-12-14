@@ -7,9 +7,8 @@ import me.zeroeightsix.kami.KamiMod
 import me.zeroeightsix.kami.event.PacketEvent.Receive
 import me.zeroeightsix.kami.feature.Feature
 import me.zeroeightsix.kami.feature.FindFeature
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket
-import net.minecraft.util.math.MathHelper
-
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket
+import net.minecraft.util.Mth
 @FindFeature
 object TickSpeedMeter : Listenable, Feature {
     override var name = "TPS meter"
@@ -29,7 +28,7 @@ object TickSpeedMeter : Listenable, Feature {
                     numTicks += 1.0f
                 }
             }
-            return MathHelper.clamp(sumTickRates / numTicks, 0.0f, 20.0f)
+            return Mth.clamp(sumTickRates / numTicks, 0.0f, 20.0f)
         }
 
     fun reset() {
@@ -41,7 +40,7 @@ object TickSpeedMeter : Listenable, Feature {
     private fun onTimeUpdate() {
         if (timeLastTimeUpdate != -1L) {
             val timeElapsed = (System.currentTimeMillis() - timeLastTimeUpdate).toFloat() / 1000.0f
-            tickRates[nextIndex % tickRates.size] = MathHelper.clamp(20.0f / timeElapsed, 0.0f, 20.0f)
+            tickRates[nextIndex % tickRates.size] = Mth.clamp(20.0f / timeElapsed, 0.0f, 20.0f)
             nextIndex += 1
         }
         timeLastTimeUpdate = System.currentTimeMillis()
@@ -51,7 +50,7 @@ object TickSpeedMeter : Listenable, Feature {
         super.init()
         KamiMod.EVENT_BUS.subscribe(
             Listener<Receive>({ event ->
-                if (event.packet is WorldTimeUpdateS2CPacket) {
+                if (event.packet is ClientboundSetTimePacket) {
                     onTimeUpdate()
                 }
             })

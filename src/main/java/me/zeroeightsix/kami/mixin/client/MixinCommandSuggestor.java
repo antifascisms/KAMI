@@ -7,9 +7,9 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import me.zeroeightsix.kami.feature.command.Command;
 import me.zeroeightsix.kami.gui.windows.Settings;
 import me.zeroeightsix.kami.util.Wrapper;
-import net.minecraft.client.gui.screen.CommandSuggestor;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.command.CommandSource;
+import net.minecraft.client.gui.components.CommandSuggestions;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.commands.SharedSuggestionProvider;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,8 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.util.concurrent.CompletableFuture;
-
-@Mixin(CommandSuggestor.class)
+@Mixin(CommandSuggestions.class)
 public abstract class MixinCommandSuggestor {
 
     @Shadow
@@ -28,11 +27,11 @@ public abstract class MixinCommandSuggestor {
     private boolean slashOptional;
 
     @Shadow
-    private ParseResults<CommandSource> parse;
+    private ParseResults<SharedSuggestionProvider> parse;
 
     @Shadow
     @Final
-    private TextFieldWidget textField;
+    private EditBox textField;
 
     @Shadow
     private boolean completingSuggestions;
@@ -51,19 +50,19 @@ public abstract class MixinCommandSuggestor {
         if (slashOptional) return; // Command block
 
         int i;
-        if (stringReader.canRead() && stringReader.peek() == Settings.INSTANCE.getCommandPrefix()) {
+        if (stringReader.canRead() && stringReader.last() == Settings.INSTANCE.getCommandPrefix()) {
             stringReader.skip();
-            CommandDispatcher<CommandSource> commandDispatcher = Command.dispatcher;
+            CommandDispatcher<SharedSuggestionProvider> commandDispatcher = Command.dispatcher;
             if (this.parse == null) {
-                this.parse = commandDispatcher.parse(stringReader, Wrapper.getPlayer().networkHandler.getCommandSource());
+                this.parse = commandDispatcher.parse(stringReader, Wrapper.getPlayer().connection.getCommandSource());
             }
 
-            i = this.textField.getCursor();
-            if (i >= 1 && (!this.completingSuggestions)) {
+            i = this.input.getCursorPosition();
+            if (i >= 1 && (!this.keepSuggestions)) {
                 this.pendingSuggestions = commandDispatcher.getCompletionSuggestions(this.parse, i);
                 this.pendingSuggestions.thenRun(() -> {
                     if (this.pendingSuggestions.isDone()) {
-                        this.show();
+                        this.updateUsageInfo();
                     }
                 });
             }

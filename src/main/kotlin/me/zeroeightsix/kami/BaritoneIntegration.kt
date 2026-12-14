@@ -12,7 +12,6 @@ import me.zeroeightsix.kami.gui.ImguiDSL.window
 import me.zeroeightsix.kami.gui.ImguiDSL.withItemWidth
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.settingInterface
-
 object BaritoneIntegration {
 
     private val present by lazy {

@@ -6,13 +6,12 @@ import me.zeroeightsix.kami.feature.FullFeature
 import me.zeroeightsix.kami.feature.HasBind
 import me.zeroeightsix.kami.util.Bind
 import me.zeroeightsix.kami.util.text
-import net.minecraft.command.CommandSource
-import net.minecraft.util.Formatting.GOLD
-import net.minecraft.util.Formatting.LIGHT_PURPLE
-import net.minecraft.util.Formatting.YELLOW
-
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.ChatFormatting.GOLD
+import net.minecraft.ChatFormatting.LIGHT_PURPLE
+import net.minecraft.ChatFormatting.YELLOW
 object BindCommand : Command() {
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("bind") {
             argument("feature", FeatureArgumentType.boundFeature()) {
                 argument("bind", BindArgumentType.bind()) {

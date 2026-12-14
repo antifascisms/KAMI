@@ -5,20 +5,19 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
 import java.util.function.Function
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.util.text
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
-import net.minecraft.util.Formatting.GOLD
-import net.minecraft.util.Formatting.YELLOW
-
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting.GOLD
+import net.minecraft.ChatFormatting.YELLOW
 object ConfigCommand : Command() {
     private val FAILED_EXCEPTION =
         DynamicCommandExceptionType(
             Function { o: Any ->
-                LiteralText(o.toString())
+                Component.literal(o.toString())
             }
         )
 
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("config") {
             literal("reload") {
                 does {

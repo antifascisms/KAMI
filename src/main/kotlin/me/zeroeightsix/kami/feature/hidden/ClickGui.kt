@@ -16,21 +16,20 @@ import me.zeroeightsix.kami.gui.KamiHud
 import me.zeroeightsix.kami.gui.windows.Settings
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.Bind
-import net.minecraft.client.util.InputUtil
-
+import com.mojang.blaze3d.platform.InputConstants
 @FindFeature
 object ClickGui : Feature, Listenable, HasBind {
 
     @Setting
-    override var bind: Bind = Bind(false, false, false, Bind.Code(InputUtil.fromTranslationKey("key.keyboard.y")))
+    override var bind: Bind = Bind(false, false, false, Bind.Code(InputConstants.getKey("key.keyboardHandler.y")))
 
     @EventHandler
     val bindListener = Listener(
         EventHook<BindEvent> {
             bind.update(it.key, it.scancode, it.pressed)
-            if (bind.isDown && (it.ingame || (Settings.openGuiAnywhere && mc.currentScreen?.expectingInput != true && mc.currentScreen !is KamiGuiScreen))) {
+            if (bind.isDown && (it.ingame || (Settings.openGuiAnywhere && mc.screen?.expectingInput != true && mc.screen !is KamiGuiScreen))) {
                 KamiHud // In case imgui was not yet initialised, it gets initialised here. (Kotlin `init` block)
-                mc.openScreen(KamiGuiScreen(mc.currentScreen))
+                mc.openScreen(KamiGuiScreen(mc.screen))
                 it.cancel()
             }
         }

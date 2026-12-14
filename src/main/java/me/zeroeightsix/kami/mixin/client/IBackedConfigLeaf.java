@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.lang.reflect.Field;
-
 @Mixin(value = BackedConfigLeaf.class, remap = false)
 public interface IBackedConfigLeaf<R, S> {
 

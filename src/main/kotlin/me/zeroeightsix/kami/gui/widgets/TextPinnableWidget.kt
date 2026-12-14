@@ -30,8 +30,7 @@ import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.sumByFloat
 import me.zeroeightsix.kami.util.ResettableLazy
-import net.minecraft.util.math.Vec2f
-
+import net.minecraft.world.phys.Vec2
 @GenerateType
 open class TextPinnableWidget(
     val title: String,
@@ -48,7 +47,7 @@ open class TextPinnableWidget(
 
     private var immediateTextDelegate = ResettableLazy {
         val scale = KamiHud.getScale()
-        val fontHeight = (mc.textRenderer.fontHeight + 4) * scale
+        val fontHeight = (mc.font.fontHeight + 4) * scale
 
         text.map {
             it.parts.map { part ->
@@ -56,20 +55,20 @@ open class TextPinnableWidget(
                 val (w, h) = if (part.multiline) {
                     val lines = str.split("\n")
                     (
-                        lines.map { slice -> mc.textRenderer.getWidth(slice) }.maxOrNull()
+                        lines.map { slice -> mc.font.getWidth(slice) }.maxOrNull()
                             ?: 0
                         ) to lines.size * (fontHeight - 2) // multiline strings have less spacing between new lines
                 } else {
-                    mc.textRenderer.getWidth(str) to fontHeight
+                    mc.font.getWidth(str) to fontHeight
                 }
-                Triple(part, str, Vec2f(w * scale, h))
+                Triple(part, str, Vec2(w * scale, h))
             }
         }
     }
     private val immediateText by immediateTextDelegate
 
     override fun fillWindow() {
-        val guiOpen = mc.currentScreen is KamiGuiScreen
+        val guiOpen = mc.screen is KamiGuiScreen
         // Because of the way minecraft text is rendered, we don't display it when the GUI is open.
         // Otherwise, because it is rendered after imgui, it would always be in the foreground.
         val style = ImGui.getStyle()
@@ -101,9 +100,9 @@ open class TextPinnableWidget(
                             str.split("\n").let { lines ->
                                 when (ordering) {
                                     Ordering.ORIGINAL -> lines
-                                    Ordering.WIDTH_ASCENDING -> lines.sortedBy { mc.textRenderer.getWidth(it) }
+                                    Ordering.WIDTH_ASCENDING -> lines.sortedBy { mc.font.getWidth(it) }
                                     Ordering.WIDTH_DESCENDING -> lines.sortedByDescending {
-                                        mc.textRenderer.getWidth(
+                                        mc.font.getWidth(
                                             it
                                         )
                                     }
@@ -112,16 +111,16 @@ open class TextPinnableWidget(
                                 val localXOffset = when (alignment) {
                                     Alignment.LEFT -> xOffset
                                     Alignment.CENTER -> {
-                                        ((windowWidth - mc.textRenderer.getWidth(it)) * 0.5f - style.windowPaddingX) / scale
+                                        ((windowWidth - mc.font.getWidth(it)) * 0.5f - style.windowPaddingX) / scale
                                     }
                                     Alignment.RIGHT -> {
-                                        (windowWidth - style.windowPaddingX * 2) / scale - mc.textRenderer.getWidth(
+                                        (windowWidth - style.windowPaddingX * 2) / scale - mc.font.getWidth(
                                             it
                                         )
                                     }
                                 }
                                 val width = if (part.shadow)
-                                    mc.textRenderer.drawWithShadow(
+                                    mc.font.drawShadow(
                                         matrices,
                                         codes + it,
                                         x + localXOffset,
@@ -129,7 +128,7 @@ open class TextPinnableWidget(
                                         part.currentColourARGB()
                                     ) - (x + localXOffset)
                                 else
-                                    mc.textRenderer.draw(
+                                    mc.font.draw(
                                         matrices,
                                         codes + it,
                                         x + localXOffset,
@@ -137,15 +136,15 @@ open class TextPinnableWidget(
                                         part.currentColourARGB()
                                     ) - (x + localXOffset)
                                 lastWidth = width
-                                y += mc.textRenderer.fontHeight + 3
+                                y += mc.font.fontHeight + 3
                             }
                             xOffset += lastWidth - 1
-                            y -= mc.textRenderer.fontHeight + 3
+                            y -= mc.font.fontHeight + 3
                             part.resetMultilinePattern()
                         } else {
                             val strCodes = part.codes + str
                             val width = if (part.shadow)
-                                mc.textRenderer.drawWithShadow(
+                                mc.font.drawShadow(
                                     matrices,
                                     strCodes,
                                     x + xOffset,
@@ -153,7 +152,7 @@ open class TextPinnableWidget(
                                     part.currentColourARGB()
                                 ) - (x + xOffset)
                             else
-                                mc.textRenderer.draw(
+                                mc.font.draw(
                                     matrices,
                                     strCodes,
                                     x + xOffset,
@@ -163,7 +162,7 @@ open class TextPinnableWidget(
                             xOffset += width - 1
                         }
                     }
-                    y += mc.textRenderer.fontHeight + 5
+                    y += mc.font.fontHeight + 5
                 }
             }
         } else {
@@ -234,7 +233,7 @@ open class TextPinnableWidget(
     }
 
     override fun preWindow() {
-        val guiOpen = mc.currentScreen is KamiGuiScreen
+        val guiOpen = mc.screen is KamiGuiScreen
 
         if (guiOpen && editWindow) {
             editWindow()

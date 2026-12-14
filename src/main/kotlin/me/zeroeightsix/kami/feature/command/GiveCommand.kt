@@ -3,20 +3,19 @@ package me.zeroeightsix.kami.feature.command
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
 import me.zeroeightsix.kami.mc
-import net.minecraft.command.CommandSource
-import net.minecraft.command.argument.ItemStackArgument
-import net.minecraft.command.argument.ItemStackArgumentType
-import net.minecraft.item.ItemStack
-import net.minecraft.text.LiteralText
-
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.item.ItemInput
+import net.minecraft.commands.arguments.item.ItemArgument
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.chat.Component
 object GiveCommand : Command() {
 
     private val FAILED_EXCEPTION =
-        DynamicCommandExceptionType { LiteralText(it.toString()) }
+        DynamicCommandExceptionType { Component.literal(it.toString()) }
 
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("give") {
-            argument("item", ItemStackArgumentType.itemStack()) {
+            argument("item", ItemArgument.item()) {
                 does { ctx ->
                     give("item" from ctx, 1)
                     0
@@ -32,24 +31,24 @@ object GiveCommand : Command() {
         }
     }
 
-    private fun give(itemArgument: ItemStackArgument, count: Int) {
+    private fun give(itemArgument: ItemInput, count: Int) {
         val player = mc.player ?: return
 
         if (!player.isCreative) {
             throw FAILED_EXCEPTION.create("You must be in creative mode to use this command")
         }
 
-        val stack: ItemStack = itemArgument.createStack(count, false)
+        val stack: ItemStack = itemArgument.createItemStack(count, false)
 
         if (player.mainHandStack?.isEmpty == true) {
-            mc.interactionManager?.clickCreativeStack(stack, 36 + player.inventory?.selectedSlot!!)
+            mc.gameMode?.handleCreativeModeItemAdd(stack, 36 + player.inventory?.selectedSlot!!)
         } else {
-            val emptySlot: Int? = player.inventory?.emptySlot
+            val emptySlot: Int? = player.inventory?.freeSlot
 
             if (emptySlot!! < 9) {
-                mc.interactionManager?.clickCreativeStack(stack, 36 + emptySlot)
+                mc.gameMode?.handleCreativeModeItemAdd(stack, 36 + emptySlot)
             } else {
-                mc.interactionManager?.clickCreativeStack(stack, 36 + player.inventory?.selectedSlot!!)
+                mc.gameMode?.handleCreativeModeItemAdd(stack, 36 + player.inventory?.selectedSlot!!)
             }
         }
     }

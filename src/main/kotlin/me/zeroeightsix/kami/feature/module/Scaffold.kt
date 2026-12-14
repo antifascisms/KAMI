@@ -14,25 +14,24 @@ import me.zeroeightsix.kami.util.asVec
 import me.zeroeightsix.kami.util.asVec3d
 import me.zeroeightsix.kami.util.div
 import me.zeroeightsix.kami.util.plus
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.BlockWithEntity
-import net.minecraft.block.Blocks
-import net.minecraft.block.FallingBlock
-import net.minecraft.client.network.ClientPlayerEntity
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.item.BlockItem
-import net.minecraft.item.ItemStack
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookOnly
-import net.minecraft.util.Hand
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.BaseEntityBlock
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.FallingBlock
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.Mth
+import net.minecraft.world.phys.Vec3
 import kotlin.math.atan2
 import kotlin.math.sqrt
-
 @Module.Info(name = "Scaffold", category = Module.Category.PLAYER)
 object Scaffold : Module() {
     @Setting(comment = "Allow placing blocks without a supporting block")
@@ -50,8 +49,8 @@ object Scaffold : Module() {
         val world = it.world
 
         val vec3d = player.getInterpolatedPos()
-        val blockPos: BlockPos = BlockPos(vec3d).down()
-        val belowBlockPos = blockPos.down()
+        val blockPos: BlockPos = BlockPos(vec3d).below()
+        val belowBlockPos = blockPos.below()
 
         // check if block is already placed
         if (!world.getBlockState(blockPos).material.isReplaceable) return@Listener
@@ -68,14 +67,14 @@ object Scaffold : Module() {
                 continue
             }
             val block = (stack.item as BlockItem).block
-            if (blackList.contains(block) || block is BlockWithEntity) {
+            if (blackList.contains(block) || block is BaseEntityBlock) {
                 i++
                 continue
             }
 
             // filter out non-solid blocks
-            if (!Block.getBlockFromItem(stack.item).defaultState
-                    .isOpaque
+            if (!Block.byItem(stack.item).defaultBlockState()
+                    .canOcclude()
             ) {
                 i++
                 continue
@@ -121,15 +120,15 @@ object Scaffold : Module() {
         Wrapper.getPlayer().inventory.selectedSlot = oldSlot
     })
 
-    private fun placeBlockScaffold(player: ClientPlayerEntity, world: ClientWorld, solid: BlockPos, side: Direction) {
+    private fun placeBlockScaffold(player: LocalPlayer, world: ClientLevel, solid: BlockPos, side: Direction) {
 //        faceVectorPacketInstant(hitVec) // TODO: some util that manages look packets. Now the player will rapidly look up and down which is silly
-        mc.interactionManager?.interactBlock(
+        mc.gameMode?.useItemOn(
             player,
             world,
-            Hand.MAIN_HAND,
-            BlockHitResult(solid.asVec + 0.5 + side.vector.asVec3d / 2.0, side, solid, false)
+            InteractionHand.MAIN_HAND,
+            BlockHitResult(solid.asVec + 0.5 + side.normal.asVec3d / 2.0, side, solid, false)
         )
-        Wrapper.getPlayer().swingHand(Hand.MAIN_HAND)
+        Wrapper.getPlayer().swing(InteractionHand.MAIN_HAND)
         mc.itemUseCooldown = 4
     }
 
@@ -141,6 +140,6 @@ object Scaffold : Module() {
         return getState(pos).block
     }
 
-    val ClientPlayerEntity.eyesPos: Vec3d
-        get() = Vec3d(x, y + getEyeHeight(pose), z)
+    val LocalPlayer.eyesPos: Vec3
+        get() = Vec3(x, y + getEyeHeight(pose), z)
 }

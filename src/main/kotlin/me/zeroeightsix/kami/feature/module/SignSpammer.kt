@@ -1,7 +1,6 @@
 package me.zeroeightsix.kami.feature.module
 
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
-
 /**
  * @see me.zeroeightsix.kami.mixin.client.MixinClientPlayNetworkHandler
  */

@@ -6,16 +6,15 @@ import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PlayerAttackBlockEvent
 import me.zeroeightsix.kami.event.PlayerAttackEntityEvent
 import me.zeroeightsix.kami.mixin.client.IClientPlayerInteractionManager
-import net.minecraft.block.BlockState
-import net.minecraft.enchantment.EnchantmentHelper
-import net.minecraft.entity.EntityGroup
-import net.minecraft.item.AxeItem
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.MiningToolItem
-import net.minecraft.item.SwordItem
-import net.minecraft.util.math.BlockPos
-
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.enchantment.EnchantmentHelper
+import net.minecraft.world.entity.MobType
+import net.minecraft.world.item.AxeItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.DiggerItem
+import net.minecraft.world.item.SwordItem
+import net.minecraft.core.BlockPos
 @Module.Info(
     name = "AutoTool",
     description = "Automatically switch to the best tools when mining or attacking",
@@ -80,18 +79,18 @@ object AutoTool : Module() {
             }
             if (stack != null) {
                 val isPreferredWeapon = preferredWeapon.item.isAssignableFrom(stack.item::class.java)
-                if ((stack.item is MiningToolItem && PreferredWeapon.values()
+                if ((stack.item is DiggerItem && PreferredWeapon.values()
                         .none { it.item.isAssignableFrom(stack.item::class.java) }) || isPreferredWeapon
                 ) {
                     val damage = if (isPreferredWeapon) {
                         preferredWeapon.damage(stack)!! + EnchantmentHelper.getAttackDamage(
                             stack,
-                            EntityGroup.DEFAULT
+                            MobType.UNDEFINED
                         ).toDouble()
                     } else {
-                        (stack.item as MiningToolItem).attackDamage + EnchantmentHelper.getAttackDamage(
+                        (stack.item as DiggerItem).attackDamage + EnchantmentHelper.getAttackDamage(
                             stack,
-                            EntityGroup.DEFAULT
+                            MobType.UNDEFINED
                         ).toDouble()
                     }
                     if (damage > maxDamage) {
@@ -107,7 +106,7 @@ object AutoTool : Module() {
     private fun equip(slot: Int, updateServer: Boolean = true) {
         mc.player?.inventory?.selectedSlot = slot
         if (updateServer)
-            (mc.interactionManager as IClientPlayerInteractionManager).invokeSyncSelectedSlot()
+            (mc.gameMode as IClientPlayerInteractionManager).invokeSyncSelectedSlot()
     }
 
     enum class PreferredWeapon(val item: Class<out Item>, val damage: (ItemStack) -> Float?) {

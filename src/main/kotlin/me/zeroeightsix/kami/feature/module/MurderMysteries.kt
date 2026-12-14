@@ -6,17 +6,16 @@ import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.util.text
-import net.minecraft.item.AxeItem
-import net.minecraft.item.HoeItem
-import net.minecraft.item.Items
-import net.minecraft.item.PickaxeItem
-import net.minecraft.item.ShearsItem
-import net.minecraft.item.ShovelItem
-import net.minecraft.item.SwordItem
+import net.minecraft.world.item.AxeItem
+import net.minecraft.world.item.HoeItem
+import net.minecraft.world.item.Items
+import net.minecraft.world.item.PickaxeItem
+import net.minecraft.world.item.ShearsItem
+import net.minecraft.world.item.ShovelItem
+import net.minecraft.world.item.SwordItem
 import net.minecraft.nbt.Tag.AQUA
 import net.minecraft.nbt.Tag.GOLD
 import net.minecraft.nbt.Tag.RED
-
 @Module.Info(
     name = "MurderMysteries",
     category = Module.Category.MISC,
@@ -82,7 +81,7 @@ object MurderMysteries : Module() {
                 if (otherPlayer == player) return@forEach
 
                 // Check for weaponly items (swords, axes)s
-                otherPlayer.itemsEquipped.forEach { itemStack ->
+                otherPlayer.allSlots.forEach { itemStack ->
                     if ((weaponItems && (itemStack.item is AxeItem || itemStack.item is SwordItem)) ||
                         (innocuousItems && (itemStack.item in innocentItemsList)) ||
                         (

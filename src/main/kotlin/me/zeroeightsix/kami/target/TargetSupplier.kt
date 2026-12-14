@@ -40,17 +40,16 @@ import me.zeroeightsix.kami.setting.settingInterface
 import me.zeroeightsix.kami.tempSet
 import me.zeroeightsix.kami.tryOrNull
 import me.zeroeightsix.kami.util.ResettableLazy
-import net.minecraft.block.Block
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.entity.Entity
-import net.minecraft.entity.EntityType
-import net.minecraft.item.Item
-import net.minecraft.util.Identifier
-import net.minecraft.util.registry.Registry
-
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.item.Item
+import net.minecraft.resources.Identifier
+import net.minecraft.core.Registry
 val String.humanReadable
-    get() = this.replace('_', ' ').toLowerCase().capitalize()
+    get() = this.updateOrDestroy('_', ' ').toLowerCase().capitalize()
 
 /**
  * This class implements the basic actions of a [TargetSupplier] type.
@@ -80,8 +79,8 @@ abstract class TargetSupplier<T, M, E, S : TargetSupplier.SpecificTarget<T>>(
      * @return nonnull instance of [M] if `target` is supplied by this [TargetSupplier]
      */
     operator fun get(target: T) =
-        this.enumTargets.entries.find { (e, _) -> e.belongsFunc(target) }?.value
-            ?: this.specificTargets.entries.find { (e, _) -> e.belongs(target) }?.value
+        this.enumTargets.entrySet().find { (e, _) -> e.belongsFunc(target) }?.value
+            ?: this.specificTargets.entrySet().find { (e, _) -> e.belongs(target) }?.value
 
     private fun invalidate() {
         this.targetsDelegate.invalidate()
@@ -130,7 +129,7 @@ abstract class RegistrySpecificTarget<T, R>(
     override fun imguiEdit() {
         if (wrapImString(::editStr, { inputText("##${hashCode()}", it) })) {
             tryOrNull { Identifier(editStr) }?.let { id ->
-                registry.getOrEmpty(id).kotlin?.let {
+                registry.getOptional(id).kotlin?.let {
                     this.typeIdentifier = id
                 }
             }
@@ -149,7 +148,7 @@ class EntitySupplier<M>(
     class SpecificEntity(identifier: Identifier = noneIdentifier) :
         RegistrySpecificTarget<Entity, EntityType<*>>(identifier, Registry.ENTITY_TYPE) {
         override val targets
-            get() = mc.world?.entities?.filter(::belongs)
+            get() = mc.world?.entitiesForRendering()?.filter(::belongs)
 
         override fun belongs(target: Entity): Boolean = target.type == this.registryEntry
     }
@@ -171,7 +170,7 @@ class BlockEntitySupplier<M>(
     class SpecificBlockEntity(identifier: Identifier = noneIdentifier) :
         RegistrySpecificTarget<BlockEntity, BlockEntityType<*>>(identifier, Registry.BLOCK_ENTITY_TYPE) {
         override val targets
-            get() = mc.world?.blockEntities?.filter(::belongs)
+            get() = mc.world?.blockEntityList?.filter(::belongs)
 
         override fun belongs(target: BlockEntity): Boolean = target.type == this.registryEntry
     }

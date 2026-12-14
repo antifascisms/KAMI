@@ -15,11 +15,10 @@ import me.zeroeightsix.kami.target.BlockSupplier
 import me.zeroeightsix.kami.target.EntityCategory
 import me.zeroeightsix.kami.target.EntitySupplier
 import me.zeroeightsix.kami.wrapDisabled
-import net.minecraft.client.render.OutlineVertexConsumerProvider
-import net.minecraft.util.Identifier
+import net.minecraft.client.renderer.OutlineBufferSource
+import net.minecraft.resources.Identifier
 import kotlin.reflect.KProperty
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Listener as FiberListener
-
 /**
  * @see me.zeroeightsix.kami.mixin.client.MixinWorldRenderer
  */
@@ -47,7 +46,7 @@ object ESP : Module() {
 
     // Lazy so the init happens when everything is set up; otherwise entityVertexConsumers will be null
     val entityOutlineVertexConsumerProvider by lazy {
-        OutlineVertexConsumerProvider(mc.bufferBuilders.entityVertexConsumers)
+        OutlineBufferSource(mc.renderBuffers().entityVertexConsumers)
     }
 
     @Setting(name = "Entities")
@@ -88,17 +87,17 @@ object ESP : Module() {
         wrapDisabled(!blocksChanged) {
             button("Reload") {
                 blocksChanged = false
-                mc.worldRenderer?.reload()
+                mc.levelRenderer?.reload()
             }
         }
     }
 
     override fun onEnable() {
-        mc.chunkCullingEnabled = false
+        mc.smartCull = false
     }
 
     override fun onDisable() {
-        mc.chunkCullingEnabled = true
+        mc.smartCull = true
     }
 
     @GenerateType

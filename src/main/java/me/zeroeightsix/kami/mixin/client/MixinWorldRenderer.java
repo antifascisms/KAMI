@@ -8,14 +8,14 @@ import me.zeroeightsix.kami.feature.module.ESP;
 import me.zeroeightsix.kami.feature.module.Freecam;
 import me.zeroeightsix.kami.mixin.duck.HotSwappable;
 import me.zeroeightsix.kami.world.KamiRenderLayers;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.render.*;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Matrix4f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.profiler.Profiler;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.entity.Entity;
+import org.joml.Matrix4f;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.profiling.ProfilerFiller;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -23,34 +23,33 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
-
 @Mixin(WorldRenderer.class)
 public abstract class MixinWorldRenderer implements HotSwappable {
 
     @Shadow
     @Final
-    private MinecraftClient client;
+    private Minecraft client;
 
     @Shadow
-    private Framebuffer entityOutlinesFramebuffer;
+    private RenderTarget entityOutlinesFramebuffer;
 
     @Shadow
-    protected abstract void renderEntity(Entity entity, double cameraX, double cameraY, double cameraZ, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers);
+    protected abstract void renderEntity(Entity entity, double cameraX, double cameraY, double cameraZ, float tickDelta, PoseStack matrices, VertexConsumerProvider vertexConsumers);
 
     @Shadow
-    protected abstract void renderLayer(RenderLayer renderLayer, MatrixStack matrixStack, double d, double e, double f);
+    protected abstract void renderLayer(RenderLayer renderLayer, PoseStack matrixStack, double d, double e, double f);
 
     @Mutable
     @Shadow @Final private VertexFormat vertexFormat;
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/OutlineVertexConsumerProvider;draw()V"))
-    public void onDraw(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci) {
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/OutlineBufferSource;draw()V"))
+    public void onDraw(PoseStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci) {
         // Render the vertices in the buffer
         swapWhile(() -> ESP.INSTANCE.getEntityOutlineVertexConsumerProvider().draw());
 
         // Apply the outline shader to our freshly drawn-to framebuffer
-        ESP.INSTANCE.getOutlineShader().render(tickDelta);
-        this.client.getFramebuffer().beginWrite(false);
+        ESP.INSTANCE.getOutlineShader().runTick(tickDelta);
+        this.minecraft.getMainRenderTarget().bindWrite(false);
     }
 
     @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
@@ -62,19 +61,19 @@ public abstract class MixinWorldRenderer implements HotSwappable {
         }
     }
 
-    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;isThirdPerson()Z"))
+    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;isThirdPerson()Z"))
     public boolean isThirdPerson(Camera camera) {
         if (Freecam.INSTANCE.getEnabled()) return true;
         return camera.isThirdPerson();
     }
 
-    @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;setupTerrain(Lnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/Frustum;ZIZ)V"), index = 4)
+    @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;setupTerrain(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZIZ)V"), index = 4)
     public boolean isSpectator(boolean isSpectator) {
         return Freecam.INSTANCE.getEnabled() || isSpectator;
     }
 
-    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;renderEntity(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;)V"))
-    public void renderEntity(WorldRenderer worldRenderer, Entity entity, double cameraX, double cameraY, double cameraZ, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers) {
+    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderEntity(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"))
+    public void renderEntity(WorldRenderer worldRenderer, Entity entity, double cameraX, double cameraY, double cameraZ, float tickDelta, PoseStack matrices, VertexConsumerProvider vertexConsumers) {
         if (ESP.INSTANCE.getEnabled()) {
             Colour colour = ESP.INSTANCE.getEntityTargets().get(entity);
             if (colour != null) {
@@ -95,36 +94,36 @@ public abstract class MixinWorldRenderer implements HotSwappable {
     }
 
     @Inject(method = "render", at = @At("HEAD"))
-    public void onRender(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci) {
-        ESP.INSTANCE.getOutlineFramebuffer().clear(MinecraftClient.IS_SYSTEM_MAC);
-        KamiRenderLayers.INSTANCE.getFilteredFramebuffer().clear(MinecraftClient.IS_SYSTEM_MAC);
-        this.client.getFramebuffer().beginWrite(false);
+    public void onRender(PoseStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci) {
+        ESP.INSTANCE.getOutlineFramebuffer().clear(Minecraft.ON_OSX);
+        KamiRenderLayers.INSTANCE.getFilteredFramebuffer().clear(Minecraft.ON_OSX);
+        this.minecraft.getMainRenderTarget().bindWrite(false);
     }
 
-    @Inject(method = "drawEntityOutlinesFramebuffer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/Framebuffer;draw(IIZ)V"))
+    @Inject(method = "drawEntityOutlinesFramebuffer", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(IIZ)V"))
     public void onDrawEntityOutlinesFramebuffer(CallbackInfo ci) {
-        KamiRenderLayers.INSTANCE.getFilteredFramebuffer().draw(this.client.getWindow().getFramebufferWidth(), this.client.getWindow().getFramebufferHeight(), false);
-        ESP.INSTANCE.getOutlineFramebuffer().draw(this.client.getWindow().getFramebufferWidth(), this.client.getWindow().getFramebufferHeight(), false);
+        KamiRenderLayers.INSTANCE.getFilteredFramebuffer().draw(this.minecraft.getWindow().getWidth(), this.minecraft.getWindow().getHeight(), false);
+        ESP.INSTANCE.getOutlineFramebuffer().draw(this.minecraft.getWindow().getWidth(), this.minecraft.getWindow().getHeight(), false);
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/OutlineVertexConsumerProvider;draw()V", shift = At.Shift.BEFORE), locals = LocalCapture.CAPTURE_FAILHARD)
-    public void onDrawOutlineVertexConsumers(MatrixStack matrixStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci, Profiler profiler, Vec3d vec3d, double d, double e, double g, Matrix4f matrix4f2, boolean bl2, Frustum frustum2, boolean bl4, VertexConsumerProvider.Immediate immediate) {
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/OutlineBufferSource;draw()V", shift = At.Shift.BEFORE), locals = LocalCapture.CAPTURE_FAILHARD)
+    public void onDrawOutlineVertexConsumers(PoseStack matrixStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci, ProfilerFiller profiler, Vec3 vec3d, double d, double e, double g, Matrix4f matrix4f2, boolean bl2, Frustum frustum2, boolean bl4, VertexConsumerProvider.Immediate immediate) {
         immediate.draw(KamiRenderLayers.INSTANCE.getSolidFilteredOutline());
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;renderLayer(Lnet/minecraft/client/render/RenderLayer;Lnet/minecraft/client/util/math/MatrixStack;DDD)V", ordinal = 0, shift = At.Shift.AFTER))
-    public void afterRenderSolidLayer(MatrixStack matrixStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci) {
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDD)V", ordinal = 0, shift = At.Shift.AFTER))
+    public void afterRenderSolidLayer(PoseStack matrixStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f matrix4f, CallbackInfo ci) {
         if (!ESP.INSTANCE.getEnabled()) return;
-        Vec3d pos = camera.getPos();
+        Vec3 pos = camera.getPos();
         double x = pos.x;
         double y = pos.y;
         double z = pos.z;
-        Framebuffer framebuffer = KamiRenderLayers.INSTANCE.getFilteredFramebuffer();
-        framebuffer.beginWrite(false);
+        RenderTarget framebuffer = KamiRenderLayers.INSTANCE.getFilteredFramebuffer();
+        framebuffer.bindWrite(false);
         renderLayer(KamiRenderLayers.INSTANCE.getSolidFiltered(), matrixStack, x, y, z);
 
-        framebuffer = ESP.INSTANCE.getOutlineFramebuffer().getFramebuffer();
-        framebuffer.beginWrite(false);
+        framebuffer = ESP.INSTANCE.getOutlineFramebuffer().getMainRenderTarget();
+        framebuffer.bindWrite(false);
         VertexFormat oldVertexFormat = this.vertexFormat;
         this.vertexFormat = VertexFormats.POSITION_COLOR_TEXTURE;
         RenderSystem.setupOutline();
@@ -132,13 +131,13 @@ public abstract class MixinWorldRenderer implements HotSwappable {
         RenderSystem.teardownOutline();
         this.vertexFormat = oldVertexFormat;
 
-        MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
+        Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
     }
 
     @Override
     public void swapWhile(Runnable runnable) {
-        Framebuffer entityOutlinesFramebuffer = this.entityOutlinesFramebuffer;
-        this.entityOutlinesFramebuffer = ESP.INSTANCE.getOutlineFramebuffer().getFramebuffer();
+        RenderTarget entityOutlinesFramebuffer = this.entityOutlinesFramebuffer;
+        this.entityOutlinesFramebuffer = ESP.INSTANCE.getOutlineFramebuffer().getMainRenderTarget();
         runnable.run();
         this.entityOutlinesFramebuffer = entityOutlinesFramebuffer;
     }

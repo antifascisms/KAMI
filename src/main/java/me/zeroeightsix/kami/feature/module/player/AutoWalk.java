@@ -5,7 +5,6 @@ import me.zero.alpine.listener.EventHandler;
 import me.zero.alpine.listener.Listener;
 import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.Module;
-
 @Module.Info(name = "AutoWalk", category = Module.Category.PLAYER)
 public class AutoWalk extends Module {
 

@@ -1,14 +1,13 @@
 package me.zeroeightsix.kami.util;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.math.BlockPos;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.core.BlockPos;
 
 import static org.lwjgl.opengl.GL11.*;
-
-public class KamiTessellator extends Tessellator {
+public class KamiTessellator extends Tesselator {
 
     public static KamiTessellator INSTANCE = new KamiTessellator();
 
@@ -38,7 +37,7 @@ public class KamiTessellator extends Tessellator {
     }
 
     public static void begin(int mode) {
-        INSTANCE.getBuffer().begin(mode, VertexFormats.POSITION_COLOR);
+        INSTANCE.getBuffer().begin(mode, DefaultVertexFormat.POSITION_COLOR);
     }
 
     public static void release() {

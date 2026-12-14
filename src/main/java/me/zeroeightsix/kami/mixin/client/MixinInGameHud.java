@@ -3,30 +3,29 @@ package me.zeroeightsix.kami.mixin.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import me.zeroeightsix.kami.KamiMod;
 import me.zeroeightsix.kami.event.RenderGuiEvent;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import com.mojang.blaze3d.vertex.PoseStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-@Mixin(InGameHud.class)
+@Mixin(Gui.class)
 public class MixinInGameHud {
 
     @Shadow
     @Final
-    private MinecraftClient client;
+    private Minecraft client;
 
     // This inject targets a point after vignette is rendered, but before any other GUI element.
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/PlayerInventory;getArmorStack(I)Lnet/minecraft/item/ItemStack;"))
-    public void onGetArmorStack(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
-        RenderGuiEvent event = new RenderGuiEvent(MinecraftClient.getInstance().getWindow(), matrices);
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;getArmorStack(I)Lnet/minecraft/world/item/ItemStack;"))
+    public void onGetArmorStack(PoseStack matrices, float tickDelta, CallbackInfo ci) {
+        RenderGuiEvent event = new RenderGuiEvent(Minecraft.getInstance().getWindow(), matrices);
         client.getProfiler().push("kamiGuiRender");
         KamiMod.EVENT_BUS.post(event);
-        client.getProfiler().pop();
+        client.getProfiler().popPose();
         if (event.isCancelled()) {
             ci.cancel();
         } else {

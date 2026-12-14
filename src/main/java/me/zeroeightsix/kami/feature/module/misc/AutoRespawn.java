@@ -7,12 +7,11 @@ import me.zeroeightsix.kami.event.ScreenEvent;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.util.Texts;
 import me.zeroeightsix.kami.util.Wrapper;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.util.Formatting;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.ChatFormatting;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
-
 @Module.Info(name = "AutoRespawn", description = "Respawn utility", category = Module.Category.MISC)
 public class AutoRespawn extends Module {
 
@@ -35,19 +34,19 @@ public class AutoRespawn extends Module {
                 Calendar cal = Calendar.getInstance();
                 SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
 
-                Wrapper.getPlayer().sendSystemMessage(Texts.f(Formatting.GOLD, Texts.append(
+                Wrapper.getPlayer().sendSystemMessage(Texts.f(ChatFormatting.GOLD, Texts.append(
                         Texts.lit("You died at "),
-                        Texts.flit(Formatting.YELLOW, "x " + Math.floor(mc.player.getX())),
+                        Texts.flit(ChatFormatting.YELLOW, "x " + Math.floor(mc.player.getX())),
                         Texts.lit(", "),
-                        Texts.flit(Formatting.YELLOW, "y " + Math.floor(mc.player.getY())),
+                        Texts.flit(ChatFormatting.YELLOW, "y " + Math.floor(mc.player.getY())),
                         Texts.lit(", "),
-                        Texts.flit(Formatting.YELLOW, "z " + Math.floor(mc.player.getZ())),
+                        Texts.flit(ChatFormatting.YELLOW, "z " + Math.floor(mc.player.getZ())),
                         Texts.lit(" ("),
-                        Texts.flit(Formatting.AQUA, sdf.format(cal.getTime())),
+                        Texts.flit(ChatFormatting.AQUA, sdf.format(cal.getTime())),
                         Texts.lit(").")
                 )), null);
             }
-            mc.player.requestRespawn();
+            mc.player.respawn();
             mc.openScreen(null);
         }
 

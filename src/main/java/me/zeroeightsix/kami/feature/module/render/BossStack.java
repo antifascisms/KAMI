@@ -6,11 +6,10 @@ import me.zero.alpine.listener.Listener;
 import me.zeroeightsix.kami.event.RenderBossBarEvent;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.setting.SettingVisibility;
-import net.minecraft.client.gui.hud.ClientBossBar;
+import net.minecraft.client.gui.components.LerpingBossEvent;
 
 import java.util.HashMap;
 import java.util.WeakHashMap;
-
 @Module.Info(name = "BossStack", description = "Modify the boss health GUI to take up less space", category = Module.Category.MISC)
 public class BossStack extends Module {
 
@@ -31,7 +30,7 @@ public class BossStack extends Module {
         return !remove && !fold;
     }
 
-    public static final WeakHashMap<ClientBossBar, Integer> barMap = new WeakHashMap<>();
+    public static final WeakHashMap<LerpingBossEvent, Integer> barMap = new WeakHashMap<>();
 
     @EventHandler
     private Listener<RenderBossBarEvent.GetIterator> getIteratorListener = new Listener<>(event -> {
@@ -41,9 +40,9 @@ public class BossStack extends Module {
         }
 
         if (fold) {
-            HashMap<String, ClientBossBar> chosenBarMap = new HashMap<>();
+            HashMap<String, LerpingBossEvent> chosenBarMap = new HashMap<>();
             event.getIterator().forEachRemaining(bar -> {
-                String name = bar.getName().asString();
+                String name = bar.getName().getContents();
                 if (chosenBarMap.containsKey(name)) {
                     barMap.compute(chosenBarMap.get(name), (clientBossBar, integer) -> (integer == null) ? 2 : integer + 1);
                 } else {
@@ -57,7 +56,7 @@ public class BossStack extends Module {
     @EventHandler
     private Listener<RenderBossBarEvent.GetText> getTextListener = new Listener<>(event -> {
         if (BossStack.barMap.isEmpty()) return;
-        ClientBossBar bar = event.getBossBar();
+        LerpingBossEvent bar = event.getBossBar();
         Integer integer = barMap.get(bar);
         barMap.remove(bar);
         if (integer != null) {

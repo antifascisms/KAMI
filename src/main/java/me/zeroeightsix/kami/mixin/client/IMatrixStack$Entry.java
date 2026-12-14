@@ -1,16 +1,15 @@
 package me.zeroeightsix.kami.mixin.client;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Matrix3f;
-import net.minecraft.util.math.Matrix4f;
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
-
-@Mixin(MatrixStack.Entry.class)
+@Mixin(PoseStack.Pose.class)
 public interface IMatrixStack$Entry {
 
     @Invoker("<init>")
-    static MatrixStack.Entry create(Matrix4f model, Matrix3f normal) {
+    static PoseStack.Pose create(Matrix4f model, Matrix3f normal) {
         throw new UnsupportedOperationException("Untransformed Accessor!");
     }
 

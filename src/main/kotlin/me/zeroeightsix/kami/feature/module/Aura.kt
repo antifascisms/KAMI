@@ -8,15 +8,14 @@ import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.setting.SettingVisibility
 import me.zeroeightsix.kami.target.EntityCategory
 import me.zeroeightsix.kami.target.EntitySupplier
-import net.minecraft.client.network.ClientPlayerEntity
-import net.minecraft.entity.Entity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.util.Hand
-import net.minecraft.util.hit.HitResult
-import net.minecraft.world.RaycastContext
-
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.level.ClipContext
 @Module.Info(
     name = "Aura",
     category = Module.Category.COMBAT,
@@ -71,12 +70,12 @@ object Aura : Module() {
                 return@Listener
             }
             val shield =
-                player.offHandStack.item == Items.SHIELD && player.activeHand == Hand.OFF_HAND
+                player.offhandItem.item == Items.SHIELD && player.usedItemHand == InteractionHand.OFF_HAND
             if (player.isUsingItem && !shield) {
                 return@Listener
             }
             if (waitMode == WaitMode.DYNAMIC) {
-                if (player.getAttackCooldownProgress(0f) < 1) {
+                if (player.getAttackStrengthScale(0f) < 1) {
                     return@Listener
                 }
             }
@@ -94,7 +93,7 @@ object Aura : Module() {
                     (waitMode == WaitMode.DYNAMIC && entity.hurtTime != 0) ||
                     (player.distanceTo(entity) > hitRange) ||
                     (!ignoreWalls && !player.canSee(entity) && !canEntityFeetBeSeen(player, entity)) ||
-                    (filterNametags && entity.hasCustomName())
+                    (filterNametags && entity.hasCustomHoverName())
                 ) {
                     return@forEach
                 }
@@ -112,7 +111,7 @@ object Aura : Module() {
         })
 
     private fun checkSharpness(stack: ItemStack): Boolean {
-        val enchantments = stack.enchantments
+        val enchantments = stack.enchantmentTags
         for (i in enchantments.indices) {
             val enchantment = enchantments.getCompound(i)
             if (enchantment.getInt("id") == 16) { // id of sharpness
@@ -124,9 +123,9 @@ object Aura : Module() {
         return false
     }
 
-    private fun attack(player: ClientPlayerEntity, e: Entity, onlyUse32k: Boolean) {
+    private fun attack(player: LocalPlayer, e: Entity, onlyUse32k: Boolean) {
         var holding32k = false
-        if (player.activeItem?.let { checkSharpness(it) }!!) {
+        if (player.useItem?.let { checkSharpness(it) }!!) {
             holding32k = true
         }
         if (switchTo32k && !holding32k) {
@@ -149,15 +148,15 @@ object Aura : Module() {
         if (onlyUse32k && !holding32k) {
             return
         }
-        mc.interactionManager?.attackEntity(
+        mc.gameMode?.attack(
             player,
             e
         )
-        player.swingHand(Hand.MAIN_HAND)
+        player.swing(InteractionHand.MAIN_HAND)
     }
 
-    private fun canEntityFeetBeSeen(by: ClientPlayerEntity, entityIn: Entity): Boolean {
-        val context = RaycastContext(
+    private fun canEntityFeetBeSeen(by: LocalPlayer, entityIn: Entity): Boolean {
+        val context = ClipContext(
             by.getEyeHeight(by.pose).toDouble().let {
                 by.pos?.add(
                     0.0,
@@ -166,8 +165,8 @@ object Aura : Module() {
                 )
             },
             entityIn.pos,
-            RaycastContext.ShapeType.COLLIDER,
-            RaycastContext.FluidHandling.NONE,
+            ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE,
             by
         )
         return mc.world?.raycast(context)?.type == HitResult.Type.MISS

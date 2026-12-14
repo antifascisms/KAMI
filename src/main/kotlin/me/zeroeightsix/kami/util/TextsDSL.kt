@@ -1,19 +1,18 @@
 package me.zeroeightsix.kami.util
 
 import me.zeroeightsix.kami.unreachable
-import net.minecraft.text.LiteralText
-import net.minecraft.text.MutableText
-import net.minecraft.util.Formatting
-
-// Required to scope the LiteralText in the String.invoke extension function
-class TextBuilder(string: String) : LiteralText(string) {
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
+import net.minecraft.ChatFormatting
+// Required to scope the TextComponent in the String.invoke extension function
+class TextBuilder(string: String) : Component.literal(string) {
     /**
-     * Creates a formatted [MutableText] from `this` String, but does not append it to this [TextBuilder]
+     * Creates a formatted [MutableComponent] from `this` String, but does not append it to this [TextBuilder]
      */
     operator fun String.invoke(
-        formatting: Formatting? = null,
+        formatting: ChatFormatting? = null,
         block: TextBuilder.() -> Unit = {}
-    ): MutableText = TextBuilder(this).also {
+    ): MutableComponent = TextBuilder(this).also {
         formatting?.let { f -> it.formatted = f }
     }.also(block)
 
@@ -23,11 +22,11 @@ class TextBuilder(string: String) : LiteralText(string) {
     operator fun String.unaryPlus() = +this()
 
     /**
-     * Adds `this` [MutableText] to the scoped [TextBuilder]
+     * Adds `this` [MutableComponent] to the scoped [TextBuilder]
      */
-    operator fun MutableText.unaryPlus(): MutableText = this@TextBuilder.append(this)
+    operator fun MutableComponent.unaryPlus(): MutableComponent = this@TextBuilder.append(this)
 
-    var formatted: Formatting
+    var formatted: ChatFormatting
         get() = unreachable()
         set(value) {
             this.formatted(value)
@@ -35,7 +34,7 @@ class TextBuilder(string: String) : LiteralText(string) {
 }
 
 fun text(
-    formatting: Formatting? = null,
+    formatting: ChatFormatting? = null,
     root: String = "",
     block: TextBuilder.() -> Unit = {}
 ) = TextBuilder(root).also {

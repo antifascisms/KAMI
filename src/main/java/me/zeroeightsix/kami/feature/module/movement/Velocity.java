@@ -10,9 +10,8 @@ import me.zeroeightsix.kami.event.PacketEvent;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.mixin.client.IEntityVelocityUpdateS2CPacket;
 import me.zeroeightsix.kami.mixin.client.IExplosionS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 @Module.Info(name = "Velocity", description = "Modify knockback impact", category = Module.Category.MOVEMENT)
 public class Velocity extends Module {
 
@@ -25,21 +24,21 @@ public class Velocity extends Module {
     private Listener<PacketEvent.Receive> packetEventListener = new Listener<>(event -> {
         if (mc.player == null) return;
         if (event.getEra() == KamiEvent.Era.PRE) {
-            if (event.getPacket() instanceof EntityVelocityUpdateS2CPacket) {
-                EntityVelocityUpdateS2CPacket velocity = (EntityVelocityUpdateS2CPacket) event.getPacket();
-                if (velocity.getId() == mc.player.getEntityId()) {
+            if (event.getPacket() instanceof ClientboundSetEntityMotionPacket) {
+                ClientboundSetEntityMotionPacket velocity = (ClientboundSetEntityMotionPacket) event.getPacket();
+                if (velocity.getId() == mc.player.getId()) {
                     if (horizontal == 0 && vertical == 0) event.cancel();
                     IEntityVelocityUpdateS2CPacket xyz = (IEntityVelocityUpdateS2CPacket) velocity;
-                    xyz.setVelocityX((int) (xyz.getVelocityX() * horizontal));
-                    xyz.setVelocityY((int) (xyz.getVelocityY() * vertical));
-                    xyz.setVelocityZ((int) (xyz.getVelocityZ() * horizontal));
+                    xyz.setVelocityX((int) (xyz.getXa() * horizontal));
+                    xyz.setVelocityY((int) (xyz.getYa() * vertical));
+                    xyz.setVelocityZ((int) (xyz.getZa() * horizontal));
                 }
-            } else if (event.getPacket() instanceof ExplosionS2CPacket) {
+            } else if (event.getPacket() instanceof ClientboundExplodePacket) {
                 if (horizontal == 0 && vertical == 0) event.cancel();
                 IExplosionS2CPacket xyz = (IExplosionS2CPacket) event.getPacket();
-                xyz.setPlayerVelocityX(xyz.getPlayerVelocityX() * horizontal);
-                xyz.setPlayerVelocityY(xyz.getPlayerVelocityY() * vertical);
-                xyz.setPlayerVelocityZ(xyz.getPlayerVelocityZ() * horizontal);
+                xyz.setPlayerVelocityX(xyz.getKnockbackX() * horizontal);
+                xyz.setPlayerVelocityY(xyz.getKnockbackY() * vertical);
+                xyz.setPlayerVelocityZ(xyz.getKnockbackZ() * horizontal);
             }
         }
     });

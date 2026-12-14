@@ -11,30 +11,29 @@ import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.mixin.client.IShulkerBoxBlockEntity
 import me.zeroeightsix.kami.util.ShulkerBoxCommon
 import me.zeroeightsix.kami.util.text
-import net.minecraft.block.ShulkerBoxBlock
-import net.minecraft.block.entity.ShulkerBoxBlockEntity
-import net.minecraft.client.gui.screen.ingame.ShulkerBoxScreen
-import net.minecraft.item.BlockItem
-import net.minecraft.screen.ShulkerBoxScreenHandler
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
-import net.minecraft.util.Formatting.RED
-
+import net.minecraft.world.level.block.ShulkerBoxBlock
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.inventory.ShulkerBoxMenu
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting.RED
 @Suppress("UNUSED")
 object PeekCommand : Command(), Listenable {
     private var sb: ShulkerBoxBlockEntity? = null
 
     private val FAILED_EXCEPTION =
-        DynamicCommandExceptionType { LiteralText(it.toString()) }
+        DynamicCommandExceptionType { Component.literal(it.toString()) }
 
-    override fun register(dispatcher: CommandDispatcher<CommandSource>) {
+    override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("peek") {
             does {
                 val stack = mc.player?.inventory?.mainHandStack
                 if (ShulkerBoxCommon.isShulkerBox(stack?.item)) {
                     val entityBox =
                         ShulkerBoxBlockEntity(((stack?.item as BlockItem).block as ShulkerBoxBlock).color)
-                    val tag = stack.getSubTag("BlockEntityTag")
+                    val tag = stack.getTagElement("BlockEntityTag")
                     val state = mc.world?.getBlockState(entityBox.pos)
                     if (tag != null && state != null) {
                         entityBox.fromTag(state, tag)
@@ -59,7 +58,7 @@ object PeekCommand : Command(), Listenable {
                 val container = (sb as IShulkerBoxBlockEntity?)!!.invokeCreateScreenHandler(
                     -1,
                     player?.inventory
-                ) as ShulkerBoxScreenHandler
+                ) as ShulkerBoxMenu
                 val gui = ShulkerBoxScreen(
                     container,
                     player?.inventory,

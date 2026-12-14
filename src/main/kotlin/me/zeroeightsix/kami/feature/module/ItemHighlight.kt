@@ -4,7 +4,6 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zeroeightsix.kami.Colour
 import me.zeroeightsix.kami.target.ItemCategory
 import me.zeroeightsix.kami.target.ItemSupplier
-
 @Module.Info(
     name = "ItemHighlight",
     category = Module.Category.RENDER,

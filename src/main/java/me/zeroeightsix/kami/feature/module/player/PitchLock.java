@@ -5,10 +5,9 @@ import me.zero.alpine.listener.EventHandler;
 import me.zero.alpine.listener.Listener;
 import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.Module;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.MathHelper;
-
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.util.Mth;
 @Module.Info(name = "PitchLock", category = Module.Category.PLAYER)
 public class PitchLock extends Module {
 
@@ -21,7 +20,7 @@ public class PitchLock extends Module {
 
     @EventHandler
     private Listener<TickEvent.InGame> updateListener = new Listener<>(event -> {
-        ClientPlayerEntity player = event.getPlayer();
+        LocalPlayer player = event.getPlayer();
         if (slice == 0) return;
         if (auto) {
             int angle = 360 / slice;
@@ -29,9 +28,9 @@ public class PitchLock extends Module {
             pitch = Math.round(pitch / angle) * angle;
             player.pitch = pitch;
             Entity vehicle = player.getVehicle();
-            if (player.isRiding() && vehicle != null) vehicle.pitch = pitch;
+            if (player.isHandsBusy() && vehicle != null) vehicle.pitch = pitch;
         } else {
-            player.pitch = MathHelper.clamp(pitch - 180, -180, 180);
+            player.pitch = Mth.clamp(pitch - 180, -180, 180);
         }
     });
 

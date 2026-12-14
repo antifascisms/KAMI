@@ -12,7 +12,6 @@ import me.zeroeightsix.kami.mixin.client.IBackedConfigLeaf
 import me.zeroeightsix.kami.mixin.duck.HasSettingInterface
 import me.zeroeightsix.kami.then
 import java.util.concurrent.CompletableFuture
-
 interface SettingInterface<R> {
 
     val type: String

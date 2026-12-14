@@ -18,7 +18,6 @@ import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Optional;
-
 @Mixin(targets = "io.github.fablabsmc.fablabs.impl.fiber.annotation.AnnotatedSettingsImpl$PojoMemberProcessorImpl", remap = false)
 public abstract class MixinPojoMemberProcessorImpl {
 

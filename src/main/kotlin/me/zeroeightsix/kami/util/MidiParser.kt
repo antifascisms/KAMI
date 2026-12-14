@@ -10,8 +10,7 @@ import javax.sound.midi.MidiEvent
 import javax.sound.midi.MidiSystem
 import javax.sound.midi.Sequence
 import javax.sound.midi.ShortMessage
-import net.minecraft.block.enums.Instrument
-
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument
 object MidiParser {
     private const val SET_TEMPO = 0x51
     private const val TIME_SIGNATURE = 0x58
@@ -27,9 +26,9 @@ object MidiParser {
      * @throws IOException              If an IO exception occurred.
      */
     @Throws(InvalidMidiDataException::class, IOException::class)
-    fun parse(filename: String): Pair<TreeMap<Long, ArrayList<Note>>, TreeMap<Int, Instrument>> {
+    fun parse(filename: String): Pair<TreeMap<Long, ArrayList<Note>>, TreeMap<Int, NoteBlockInstrument>> {
         val sequence: Sequence? = MidiSystem.getSequence(File(filename))
-        val channelList = TreeMap<Int, Instrument>()
+        val channelList = TreeMap<Int, NoteBlockInstrument>()
         var maxStamp: Long = 0
         val noteSequence = TreeMap<Long, ArrayList<Note>>()
         val resolution = sequence!!.resolution.toDouble()
@@ -49,7 +48,7 @@ object MidiParser {
                         maxStamp = time.coerceAtLeast(maxStamp)
                         if (!noteSequence.containsKey(time)) noteSequence[time] = ArrayList()
                         if (channelList.size <= 5 && !channelList.keys.contains(channel))
-                            channelList[channel] = Instrument.HAT
+                            channelList[channel] = NoteBlockInstrument.HAT
                         noteSequence[time]!!.add(Note(note, channelList.keys.indexOf(channel)))
                     }
                 }

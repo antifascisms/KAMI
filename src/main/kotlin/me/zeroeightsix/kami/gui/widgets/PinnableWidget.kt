@@ -13,7 +13,6 @@ import me.zeroeightsix.kami.gui.ImguiDSL.menuItem
 import me.zeroeightsix.kami.gui.ImguiDSL.popupContextWindow
 import me.zeroeightsix.kami.gui.ImguiDSL.window
 import me.zeroeightsix.kami.gui.windows.Settings
-
 abstract class PinnableWidget(
     val name: String,
     var position: Position = Position.TOP_LEFT,

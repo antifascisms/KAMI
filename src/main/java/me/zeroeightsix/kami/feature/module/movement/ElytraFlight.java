@@ -6,12 +6,11 @@ import me.zero.alpine.listener.Listener;
 import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.util.EntityUtil;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.util.Mth;
 
 import java.util.Optional;
-
 @Module.Info(name = "ElytraFlight", description = "Allows infinite elytra flying", category = Module.Category.MOVEMENT)
 public class ElytraFlight extends Module {
 
@@ -20,27 +19,27 @@ public class ElytraFlight extends Module {
 
     @EventHandler
     private Listener<TickEvent.InGame> updateListener = new Listener<>(event -> {
-        ClientPlayerEntity player = event.getPlayer();
+        LocalPlayer player = event.getPlayer();
         if (!player.isFallFlying()) return;
         switch (mode) {
             case BOOST:
-                if (player.isSubmergedInWater()) {
-                    Optional.ofNullable(mc.getNetworkHandler()).ifPresent(handler -> handler.sendPacket(new ClientCommandC2SPacket(player, ClientCommandC2SPacket.Mode.START_FALL_FLYING)));
+                if (player.isUnderWater()) {
+                    Optional.ofNullable(mc.getConnection()).ifPresent(handler -> handler.sendPacket(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)));
                     return;
                 }
 
-                if (mc.options.keyJump.isPressed()) {
+                if (mc.options.keyJump.isDown()) {
                     EntityUtil.updateVelocityY(player, player.getVelocity().y + 0.08);
-                } else if (mc.options.keySneak.isPressed()) {
+                } else if (mc.options.keyShift.isDown()) {
                     EntityUtil.updateVelocityY(player, player.getVelocity().y - 0.04);
                 }
 
-                if (mc.options.keyForward.isPressed()) {
+                if (mc.options.keyUp.isDown()) {
                     float yaw = (float) Math.toRadians(player.yaw);
-                    player.addVelocity(MathHelper.sin(yaw) * -0.05F, 0, MathHelper.cos(yaw) * 0.05F);
-                } else if (mc.options.keyBack.isPressed()) {
+                    player.addVelocity(Mth.sin(yaw) * -0.05F, 0, Mth.cos(yaw) * 0.05F);
+                } else if (mc.options.keyDown.isDown()) {
                     float yaw = (float) Math.toRadians(player.yaw);
-                    player.addVelocity(MathHelper.sin(yaw) * 0.05F, 0, MathHelper.cos(yaw) * -0.05F);
+                    player.addVelocity(Mth.sin(yaw) * 0.05F, 0, Mth.cos(yaw) * -0.05F);
                 }
                 break;
             case FLY:

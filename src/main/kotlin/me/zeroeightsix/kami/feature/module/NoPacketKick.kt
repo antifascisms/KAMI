@@ -1,5 +1,4 @@
 package me.zeroeightsix.kami.feature.module
-
 /**
  * @see me.zeroeightsix.kami.mixin.client.MixinClientConnection
  */

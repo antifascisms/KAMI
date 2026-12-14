@@ -12,32 +12,31 @@ import me.zeroeightsix.kami.mixin.client.IMinecraftClient;
 import me.zeroeightsix.kami.util.Friends;
 import me.zeroeightsix.kami.util.ShulkerBoxCommon;
 import me.zeroeightsix.kami.util.Viewblock;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.predicate.entity.EntityPredicates;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.util.*;
-
 
 @Module.Info(name = "Auto32k", category = Module.Category.COMBAT, description = "Do not use with any AntiGhostBlock Mod!")
 public class Auto32k extends Module {
@@ -86,7 +85,7 @@ public class Auto32k extends Module {
             return;
         }
 
-        if (!(mc.currentScreen instanceof HandledScreen)) {
+        if (!(mc.screen instanceof AbstractContainerScreen)) {
             return;
         }
 
@@ -101,7 +100,7 @@ public class Auto32k extends Module {
 
         boolean swapReady = true;
 
-        ScreenHandler container = ((HandledScreen<?>) mc.currentScreen).getScreenHandler();
+        AbstractContainerMenu container = ((AbstractContainerScreen<?>) mc.screen).getScreenHandler();
 
         if (container.getSlot(0).getStack().isEmpty()) {
             swapReady = false;
@@ -112,8 +111,8 @@ public class Auto32k extends Module {
         }
 
         if (swapReady) {
-            assert mc.interactionManager != null;
-            mc.interactionManager.clickSlot(container.syncId, 0, swordSlot - 32, SlotActionType.SWAP, mc.player);
+            assert mc.gameMode != null;
+            mc.gameMode.handleInventoryMouseClick(container.containerId, 0, swordSlot - 32, ContainerInput.SWAP, mc.player);
             if (autoEnableHitAura) {
                 Aura.INSTANCE.enable();
             }
@@ -128,7 +127,7 @@ public class Auto32k extends Module {
             return;
         }
 
-        ClientPlayerEntity player = mc.player;
+        LocalPlayer player = mc.player;
 
         df.setRoundingMode(RoundingMode.CEILING);
 
@@ -189,9 +188,9 @@ public class Auto32k extends Module {
         boolean useRangeSorting = false;
 
         for (BlockPos placeTargetTest : placeTargetList) {
-            for (Entity entity : mc.world.getEntities()) {
+            for (Entity entity : mc.world.entitiesForRendering()) {
 
-                if (!(entity instanceof PlayerEntity)) {
+                if (!(entity instanceof Player)) {
                     continue;
                 }
 
@@ -210,7 +209,7 @@ public class Auto32k extends Module {
                 }
 
                 if (isAreaPlaceable(placeTargetTest)) {
-                    double distanceToEntity = Math.sqrt(entity.squaredDistanceTo(placeTargetTest.getX(), placeTargetTest.getY(), placeTargetTest.getZ()));
+                    double distanceToEntity = Math.sqrt(entity.distanceToSqr(placeTargetTest.getX(), placeTargetTest.getY(), placeTargetTest.getZ()));
                     // Add distance to Map Value of placeTarget Key
                     placeTargetMap.put(placeTargetTest, placeTargetMap.containsKey(placeTargetTest) ? placeTargetMap.get(placeTargetTest) + distanceToEntity : distanceToEntity);
                     useRangeSorting = true;
@@ -274,7 +273,7 @@ public class Auto32k extends Module {
         }
 
         if (debugMessages) {
-            Command.sendChatMessage("[Auto32k] Place Target: " + placeTarget.getX() + " " + placeTarget.getY() + " " + placeTarget.getZ() + " Distance: " + df.format(mc.player.getPos().distanceTo(new Vec3d(placeTarget.getX(),placeTarget.getY(),placeTarget.getZ()))));
+            Command.sendChatMessage("[Auto32k] Place Target: " + placeTarget.getX() + " " + placeTarget.getY() + " " + placeTarget.getZ() + " Distance: " + df.format(mc.player.getPos().distanceTo(new Vec3(placeTarget.getX(),placeTarget.getY(),placeTarget.getZ()))));
         }
 
         mc.player.inventory.selectedSlot = hopperSlot;
@@ -289,19 +288,19 @@ public class Auto32k extends Module {
         }
 
         if (isSneaking) {
-            mc.player.networkHandler.getConnection().send(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY));
+            mc.player.connection.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.RELEASE_SHIFT_KEY));
             isSneaking = false;
         }
 
         mc.player.inventory.selectedSlot = shulkerSlot;
         BlockPos hopperPos = new BlockPos(placeTarget);
-        mc.player.networkHandler.getConnection().send(new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, new BlockHitResult(new Vec3d(0, 0, 0), Direction.DOWN, hopperPos, false)));
+        mc.player.connection.getConnection().send(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(0, 0, 0), Direction.DOWN, hopperPos, false)));
         swordSlot = shulkerSlot + 32;
 
     }
 
     private boolean isAreaPlaceable(BlockPos blockPos) {
-        for (Entity entity : mc.world.getOtherEntities(null, new Box(blockPos), EntityPredicates.VALID_ENTITY)) {
+        for (Entity entity : mc.world.getOtherEntities(null, new AABB(blockPos), EntitySelector.ENTITY_STILL_ALIVE)) {
             return false; // entity on block
         }
 
@@ -317,11 +316,11 @@ public class Auto32k extends Module {
             return false; // air below hopper
         }
 
-        if (mc.world.getBlockState(blockPos.add(0, -1, 0)).getBlock() instanceof FluidBlock) {
+        if (mc.world.getBlockState(blockPos.add(0, -1, 0)).getBlock() instanceof LiquidBlock) {
             return false; // liquid below hopper
         }
 
-        if (mc.player.getPos().distanceTo(new Vec3d(blockPos.getX(),blockPos.getY(),blockPos.getZ())) > placeRange) {
+        if (mc.player.getPos().distanceTo(new Vec3(blockPos.getX(),blockPos.getY(),blockPos.getZ())) > placeRange) {
             return false; // out of range
         }
 
@@ -330,11 +329,11 @@ public class Auto32k extends Module {
             return false; // would need sneak
         }
 
-        return !(mc.player.getPos().distanceTo(new Vec3d(blockPos.getX(),blockPos.getY(),blockPos.getZ()).add(0, 1, 0)) > placeRange); // out of range
+        return !(mc.player.getPos().distanceTo(new Vec3(blockPos.getX(),blockPos.getY(),blockPos.getZ()).add(0, 1, 0)) > placeRange); // out of range
 
     }
 
-    private static void placeBlock(ClientPlayerEntity player, BlockPos pos) {
+    private static void placeBlock(LocalPlayer player, BlockPos pos) {
 
         if (!mc.world.getBlockState(pos).getMaterial().isReplaceable()) {
             return;
@@ -354,18 +353,18 @@ public class Auto32k extends Module {
 //                continue;
 //            }
 
-            Vec3d hitVec = new Vec3d(neighbor.getX(),neighbor.getY(),neighbor.getZ()).add(0.5, 0.5, 0.5).add(new Vec3d(side2.getVector().getX(),side2.getVector().getY(),side2.getVector().getZ()).multiply(0.5));
+            Vec3 hitVec = new Vec3(neighbor.getX(),neighbor.getY(),neighbor.getZ()).add(0.5, 0.5, 0.5).add(new Vec3(side2.getNormal().getX(),side2.getNormal().getY(),side2.getNormal().getZ()).multiply(0.5));
 
             Block neighborPos = mc.world.getBlockState(neighbor).getBlock();
             if (blackList.contains(neighborPos) || ShulkerBoxCommon.isShulkerBox(neighborPos)) {
                 assert mc.player != null;
-                mc.player.networkHandler.getConnection().send(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY));
+                mc.player.connection.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY));
                 isSneaking = true;
             }
 
             Viewblock.faceVectorPacketInstant(player, hitVec, mc);
-            mc.interactionManager.interactBlock(mc.player, mc.world, Hand.MAIN_HAND, new BlockHitResult(hitVec, side2, neighbor, false));
-            mc.player.swingHand(Hand.MAIN_HAND);
+            mc.gameMode.useItemOn(mc.player, mc.world, InteractionHand.MAIN_HAND, new BlockHitResult(hitVec, side2, neighbor, false));
+            mc.player.swing(InteractionHand.MAIN_HAND);
             ((IMinecraftClient) mc).setItemUseCooldown(4);
 
             return;

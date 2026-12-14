@@ -37,7 +37,6 @@ import me.zeroeightsix.kami.gui.windows.Settings
 import me.zeroeightsix.kami.gui.windows.modules.Modules
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.internalService
-
 object Wizard {
 
     @Setting

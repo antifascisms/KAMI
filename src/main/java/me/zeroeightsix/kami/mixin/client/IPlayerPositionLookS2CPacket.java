@@ -1,10 +1,9 @@
 package me.zeroeightsix.kami.mixin.client;
 
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-
-@Mixin(PlayerPositionLookS2CPacket.class)
+@Mixin(ClientboundPlayerPositionPacket.class)
 public interface IPlayerPositionLookS2CPacket {
 
     @Accessor

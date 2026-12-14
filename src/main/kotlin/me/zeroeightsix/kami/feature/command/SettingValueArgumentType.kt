@@ -9,10 +9,9 @@ import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import io.github.fablabsmc.fablabs.api.fiber.v1.tree.ConfigLeaf
 import me.zeroeightsix.kami.setting.getAnyInterface
-import net.minecraft.text.LiteralText
+import net.minecraft.network.chat.Component
 import java.util.concurrent.CompletableFuture
 import java.util.function.Function
-
 class SettingValueArgumentType(
     dependantType: ArgumentType<ConfigLeaf<*>>,
     dependantArgument: String,
@@ -52,7 +51,7 @@ class SettingValueArgumentType(
         val INVALID_VALUE_EXCEPTION =
             DynamicCommandExceptionType(
                 Function { `object`: Any ->
-                    LiteralText(
+                    Component.literal(
                         "Invalid value '" + (`object` as Array<Any>)[0] + "' for property '" + `object`[1] + "'"
                     )
                 }

@@ -13,10 +13,9 @@ import me.zeroeightsix.kami.mixin.extend.setRenderHand
 import me.zeroeightsix.kami.mixin.extend.setRotation
 import me.zeroeightsix.kami.util.interpolated
 import me.zeroeightsix.kami.util.plus
-import net.minecraft.client.input.Input
-import net.minecraft.client.input.KeyboardInput
-import net.minecraft.util.math.Vec3d
-
+import net.minecraft.client.player.ClientInput
+import net.minecraft.client.player.KeyboardInput
+import net.minecraft.world.phys.Vec3
 @Module.Info(
     name = "Freecam",
     category = Module.Category.PLAYER,
@@ -29,17 +28,17 @@ object Freecam : Module() {
     @Setting(comment = "Whether or not the real player should still respond to inputs")
     private var blockInputs = true
 
-    var pos: Vec3d = Vec3d.ZERO
+    var pos: Vec3 = Vec3.ZERO
     var yaw: Float = 0f
     var pitch: Float = 0f
-    private var velocity: Vec3d = Vec3d.ZERO
+    private var velocity: Vec3 = Vec3.ZERO
 
     val input by lazy { KeyboardInput(mc.options) }
     var inputCache: Input? = null
     private val noInput = object : Input() {
         override fun tick(slowDown: Boolean) {
-            this.movementSideways = 0f
-            this.movementForward = 0f
+            this.leftImpulse = 0f
+            this.forwardImpulse = 0f
         }
     }
 
@@ -50,7 +49,7 @@ object Freecam : Module() {
 
     override fun onEnable() {
         with(mc.player!!) {
-            Freecam.pos = Vec3d(pos.x, pos.y + getEyeHeight(pose), pos.z)
+            Freecam.pos = Vec3(pos.x, pos.y + getEyeHeight(pose), pos.z)
             Freecam.yaw = yaw
             Freecam.pitch = pitch
         }
@@ -72,20 +71,20 @@ object Freecam : Module() {
     val updateListener = Listener<CameraUpdateEvent>({
         with(it.camera) {
             setRotation(Freecam.yaw, Freecam.pitch)
-            ipos = Freecam.pos.interpolated(mc.tickDelta.toDouble(), velocity)
+            ipos = Freecam.pos.interpolated(mc.frameTime.toDouble(), velocity)
         }
     })
 
     @EventHandler
     val tickListener = Listener<TickEvent.InGame>({
         this.input.tick(false)
-        val movement = this.input.movementInput
+        val movement = this.input.moveVector
 
         val velocity = IEntity.movementInputToVelocity(
-            Vec3d(movement.x.toDouble(), 0.0, movement.y.toDouble()),
+            Vec3(movement.x.toDouble(), 0.0, movement.y.toDouble()),
             speed,
             yaw
-        ).add(0.0, ((mc.options.keyJump.isPressed * speed) - (mc.options.keySneak.isPressed * speed)).toDouble(), 0.0)
+        ).add(0.0, ((mc.options.keyJump.isDown * speed) - (mc.options.keyShift.isDown * speed)).toDouble(), 0.0)
         this.pos += velocity
         this.velocity = velocity
 

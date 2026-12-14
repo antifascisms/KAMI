@@ -6,7 +6,6 @@ import me.zeroeightsix.kami.feature.FeatureManager
 import me.zeroeightsix.kami.setting.KamiConfig
 import net.fabricmc.api.ModInitializer
 import org.apache.logging.log4j.LogManager
-
 // We use a class instead of an object so we don't need to use the kotlin language adapter just to initialise KAMI
 class KamiMod : ModInitializer {
     companion object {

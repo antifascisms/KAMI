@@ -25,7 +25,6 @@ import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.KamiTessellator
 import me.zeroeightsix.kami.util.Wrapper
 import org.lwjgl.opengl.GL11
-
 @FindFeature
 object PrepHandler : Feature, Listenable {
 
@@ -68,7 +67,7 @@ object PrepHandler : Feature, Listenable {
     var hudEventListener =
         Listener(
             EventHook<RenderGuiEvent> {
-                if (Wrapper.getMinecraft().currentScreen !is ImGuiScreen && (Settings.hudWithDebug || !Wrapper.getMinecraft().options.debugEnabled)) {
+                if (Wrapper.getMinecraft().screen !is ImGuiScreen && (Settings.hudWithDebug || !Wrapper.getMinecraft().options.renderDebug)) {
                     renderHud(it.matrixStack)
                 }
             },
@@ -93,7 +92,7 @@ object PrepHandler : Feature, Listenable {
                 GlStateManager.shadeModel(GL11.GL_SMOOTH)
                 GlStateManager.disableDepthTest()
                 GlStateManager.lineWidth(1f)
-                mc.profiler.pop()
+                mc.profiler.popPose()
             },
             EventPriority.HIGHEST
         )
@@ -111,8 +110,8 @@ object PrepHandler : Feature, Listenable {
                 GlStateManager.enableDepthTest()
                 GlStateManager.enableCull()
                 KamiTessellator.releaseGL()
-                mc.profiler.pop()
-                mc.profiler.pop()
+                mc.profiler.popPose()
+                mc.profiler.popPose()
             },
             EventPriority.LOWEST
         )

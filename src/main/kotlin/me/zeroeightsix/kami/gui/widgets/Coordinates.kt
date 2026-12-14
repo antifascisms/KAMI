@@ -3,7 +3,6 @@ package me.zeroeightsix.kami.gui.widgets
 import me.zeroeightsix.kami.Colour
 import me.zeroeightsix.kami.gui.text.CompiledText
 import me.zeroeightsix.kami.gui.text.VarMap
-
 object Coordinates : TextPinnableWidget(
     "Coordinates",
     text = mutableListOf(

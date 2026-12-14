@@ -10,12 +10,11 @@ import me.zeroeightsix.kami.getInterpolatedPos
 import me.zeroeightsix.kami.noBobbingCamera
 import me.zeroeightsix.kami.target.EntityCategory
 import me.zeroeightsix.kami.target.EntitySupplier
-import net.minecraft.client.render.Camera
-import net.minecraft.client.render.Tessellator
-import net.minecraft.client.render.VertexFormats
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.Camera
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import net.minecraft.world.phys.Vec3
 import org.lwjgl.opengl.GL11.*
-
 @Module.Info(
     name = "Tracers",
     description = "Draws lines to other living entities",
@@ -46,7 +45,7 @@ object Tracers : Module() {
         val player = mc.player ?: return@Listener
 
         val camera: Camera = mc.gameRenderer.camera
-        val tessellator = Tessellator.getInstance()
+        val tessellator = Tesselator.getInstance()
         val bufferBuilder = tessellator.buffer
         val cX = camera.pos.x
         val cY = camera.pos.y
@@ -60,16 +59,16 @@ object Tracers : Module() {
         glHint(GL_LINE_SMOOTH_HINT, GL_NICEST)
 
         noBobbingCamera(event.matrixStack) {
-            val eyes: Vec3d = Vec3d(0.0, 0.0, 0.1)
-                .rotateX(-Math.toRadians(camera.pitch.toDouble()).toFloat())
-                .rotateY(-Math.toRadians(camera.yaw.toDouble()).toFloat())
+            val eyes: Vec3 = Vec3(0.0, 0.0, 0.1)
+                .xRot(-Math.toRadians(camera.pitch.toDouble()).toFloat())
+                .yRot(-Math.toRadians(camera.yaw.toDouble()).toFloat())
 
-            bufferBuilder.begin(GL_LINES, VertexFormats.POSITION_COLOR)
+            bufferBuilder.begin(GL_LINES, DefaultVertexFormat.POSITION_COLOR)
 
             targets.targets
                 .filter { (entity, _) -> player.distanceTo(entity) < range }
                 .forEach { (entity, c) ->
-                    val pos = entity.getInterpolatedPos(event.tickDelta)
+                    val pos = entity.getInterpolatedPos(event.frameTime)
 
                     bufferBuilder.vertex(eyes.x, eyes.y, eyes.z)
                         .color(c.r, c.g, c.b, c.a).next()

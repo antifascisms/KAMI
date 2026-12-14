@@ -8,7 +8,6 @@ import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.BaritoneIntegration
 import me.zeroeightsix.kami.KamiMod
 import me.zeroeightsix.kami.event.TickEvent
-
 @Module.Info(
     name = "BaritonePause",
     category = Module.Category.MISC,

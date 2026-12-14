@@ -2,9 +2,8 @@ package me.zeroeightsix.kami.util
 
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.client.render.FixedColorVertexConsumer
-import net.minecraft.client.render.VertexConsumer
-
+import com.mojang.blaze3d.vertex.DefaultedVertexConsumer
+import com.mojang.blaze3d.vertex.VertexConsumer
 @Environment(EnvType.CLIENT)
 class OutlineVertexConsumer(
     private val delegate: VertexConsumer,
@@ -12,7 +11,7 @@ class OutlineVertexConsumer(
     j: Int,
     k: Int,
     l: Int
-) : FixedColorVertexConsumer() {
+) : DefaultedVertexConsumer() {
     private var x = 0.0
     private var y = 0.0
     private var z = 0.0

@@ -1,5 +1,4 @@
 package me.zeroeightsix.kami.feature
-
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class FindFeature(

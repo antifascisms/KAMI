@@ -4,18 +4,17 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen
-import net.minecraft.client.network.ClientPlayNetworkHandler
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.entity.player.PlayerInventory.isValidHotbarIndex
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.network.packet.c2s.play.PickFromInventoryC2SPacket
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.client.multiplayer.ClientPacketListener
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.entity.player.Inventory.isValidHotbarIndex
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.network.protocol.game.ServerboundPickItemPacket
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 @Module.Info(name = "AutoTotem", category = Module.Category.COMBAT)
 object AutoTotem : Module() {
     @Setting(comment = "When enabled, AutoTotem will not replace your offhand if it's already carrying an item.")
@@ -26,23 +25,23 @@ object AutoTotem : Module() {
 
     @EventHandler
     val updateListener = Listener<TickEvent.InGame>({ event ->
-        if (mc.currentScreen is GenericContainerScreen) return@Listener
+        if (mc.screen is ContainerScreen) return@Listener
         val player = event.player
 
-        val offHand = player.offHandStack
+        val offHand = player.offhandItem
         // The player already has a totem in their offhand, so there is no reason to look for one.
         // Or, if soft mode is on, and the player has a stack in their offhand, quit.
         // Or, if the player is moving something around in their inventory, don't intervene.
         if (offHand.isTotem ||
             (!offHand.isEmpty && soft) ||
-            !player.inventory.cursorStack.isEmpty
+            !player.inventory.carried.isEmpty
         ) return@Listener
 
-        player.inventory.main.forEach {
+        player.inventory.items.forEach {
             if (it.isTotem) {
-                val slot = player.inventory.getSlotWithStack(it)
+                val slot = player.inventory.findSlotMatchingItem(it)
                 if (slot != -1) {
-                    mc.networkHandler?.let { net ->
+                    mc.connection?.let { net ->
                         // Swap totem server-side.
                         // This works by:
                         // If the totem in in the hotbar, sending a packet selecting the slot the totem is in.
@@ -66,46 +65,46 @@ object AutoTotem : Module() {
     })
 
     private fun swapServerSide(
-        inventory: PlayerInventory,
+        inventory: Inventory,
         slot: Int,
-        net: ClientPlayNetworkHandler
+        net: ClientPacketListener
     ) {
-        val selectedSlot = inventory.selectedSlot
+        val selectedSlot = inventory.slot
         val alreadySelected = selectedSlot == slot
         val slotIsInHotbar = isValidHotbarIndex(slot)
 
         if (!slotIsInHotbar) {
             // 'Pick block' the slot we want to retrieve.
             // It will go to the currently selected slot.
-            net.sendPacket(PickFromInventoryC2SPacket(slot))
+            net.sendPacket(ServerboundPickItemPacket(slot))
         } else if (!alreadySelected) {
             // Instantly change the selected slot to the one with the totem in it
-            net.sendPacket(UpdateSelectedSlotC2SPacket(slot))
+            net.sendPacket(ServerboundSetCarriedItemPacket(slot))
         }
 
         // We now have a totem selected, so swap it with the offhand.
         net.sendPacket(
-            PlayerActionC2SPacket(
-                PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-                BlockPos.ORIGIN,
+            ServerboundPlayerActionPacket(
+                ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
+                BlockPos.ZERO,
                 Direction.DOWN
             )
         )
 
         if (!slotIsInHotbar) {
             // Swap the leftover back to its original slot
-            net.sendPacket(PickFromInventoryC2SPacket(slot))
+            net.sendPacket(ServerboundPickItemPacket(slot))
         }
 
         if (!alreadySelected) {
             // Move back to the real selected slot
-            net.sendPacket(UpdateSelectedSlotC2SPacket(selectedSlot))
+            net.sendPacket(ServerboundSetCarriedItemPacket(selectedSlot))
         }
     }
 
-    fun swapClientSide(inventory: PlayerInventory, fromSlot: Int) {
+    fun swapClientSide(inventory: Inventory, fromSlot: Int) {
         val offHandStack = inventory.offHand[0]
-        inventory.offHand[0] = inventory.main[fromSlot]
-        inventory.main[fromSlot] = offHandStack
+        inventory.offHand[0] = inventory.items[fromSlot]
+        inventory.items[fromSlot] = offHandStack
     }
 }

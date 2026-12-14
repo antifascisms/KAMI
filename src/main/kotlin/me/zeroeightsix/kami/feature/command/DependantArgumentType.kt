@@ -4,7 +4,6 @@ import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.exceptions.CommandSyntaxException
-
 abstract class DependantArgumentType<T, D>(
     private val dependantType: ArgumentType<D>,
     private val dependantArgument: String,
@@ -26,14 +25,14 @@ abstract class DependantArgumentType<T, D>(
         reader.cursor = 0.coerceAtLeast(reader.cursor - 1)
         while (words > 0) {
             reader.cursor = 0.coerceAtLeast(reader.cursor - 1) // Move to the end of the previous argument
-            var quoted = reader.peek() == '"'
+            var quoted = reader.last() == '"'
             // Move to the front of the previous argument
             while (reader.cursor > 0) {
                 reader.cursor = reader.cursor - 1
-                val prev = reader.peek()
+                val prev = reader.last()
                 if (quoted && prev == '"' && reader.cursor > 0) { // Unescaped quote found
                     reader.cursor--
-                    if (reader.peek() != '\\') break
+                    if (reader.last() != '\\') break
                 } else if (!quoted && prev == ' ') break
             }
             words--

@@ -1,5 +1,4 @@
 package me.zeroeightsix.kami.feature
-
 interface Feature {
 
     var name: String

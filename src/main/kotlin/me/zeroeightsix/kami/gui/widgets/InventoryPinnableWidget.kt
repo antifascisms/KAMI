@@ -9,7 +9,6 @@ import me.zeroeightsix.kami.gui.KamiHud
 import me.zeroeightsix.kami.gui.KamiImgui
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.setting.GenerateType
-
 @GenerateType
 class InventoryPinnableWidget(
     name: String,
@@ -28,7 +27,7 @@ class InventoryPinnableWidget(
         val windowPosX = ImGui.getWindowPosX()
         val windowPosY = ImGui.getWindowPosY()
         val windowWidth = ImGui.getWindowWidth()
-        if (mc.currentScreen is KamiGuiScreen) {
+        if (mc.screen is KamiGuiScreen) {
             // If the GUI is displayed, don't render the inventory.
             // This is because we can't render minecraft stuff while imgui is rendering (will screw up textures)
             val text = "Inventory overlay"
@@ -58,7 +57,7 @@ class InventoryPinnableWidget(
                                 y
                             )
                             item.renderGuiItemOverlay(
-                                mc.textRenderer,
+                                mc.font,
                                 stack,
                                 x,
                                 y

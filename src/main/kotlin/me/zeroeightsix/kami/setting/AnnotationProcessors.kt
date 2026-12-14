@@ -6,11 +6,10 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.builder.ConfigLeafBuilder
 import io.github.fablabsmc.fablabs.api.fiber.v1.schema.type.derived.ConfigTypes
 import io.github.fablabsmc.fablabs.api.fiber.v1.schema.type.derived.StringConfigType
 import io.github.fablabsmc.fablabs.api.fiber.v1.tree.ConfigAttribute
-import net.minecraft.util.Identifier
+import net.minecraft.resources.Identifier
 import java.lang.reflect.Field
 import kotlin.reflect.KProperty
 import kotlin.reflect.KProperty0
-
 @Target // No target - please use one of the annotations in this class
 @Retention(AnnotationRetention.RUNTIME)
 annotation class SettingVisibility {

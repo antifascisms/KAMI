@@ -11,9 +11,8 @@ import me.zeroeightsix.kami.gui.windows.modules.Modules
 import me.zeroeightsix.kami.gui.wizard.Wizard
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.text
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.util.math.MatrixStack
-
+import net.minecraft.client.gui.screens.Screen
+import com.mojang.blaze3d.vertex.PoseStack
 class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null, "Kami GUI")) {
     companion object {
         private val colourIndices = (0 until ImGuiCol.COUNT).toList()
@@ -58,8 +57,8 @@ class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null,
         }
     }
 
-    override fun render(matrices: MatrixStack?, mouseX: Int, mouseY: Int, delta: Float) {
-        super.render(matrices, mouseX, mouseY, delta)
+    override fun render(matrices: PoseStack?, mouseX: Int, mouseY: Int, delta: Float) {
+        super.runTick(matrices, mouseX, mouseY, delta)
 
         if (parent != null) {
             // If we have a screen to return to, draw the background.
@@ -67,7 +66,7 @@ class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null,
             // background if this render doesn't happen.
             this.renderBackground(matrices)
         }
-        super.render(matrices, mouseX, mouseY, delta)
+        super.runTick(matrices, mouseX, mouseY, delta)
 
         KamiImgui.frame(matrices!!) {
             if (Wizard()) return@frame

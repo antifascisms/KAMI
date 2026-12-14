@@ -1,9 +1,9 @@
 package me.zeroeightsix.kami.mixin.client;
 
 import me.zeroeightsix.kami.world.KamiRenderLayers;
-import net.minecraft.client.gl.VertexBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.chunk.ChunkBuilder;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,15 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
 import java.util.stream.Collectors;
-
-@Mixin(ChunkBuilder.BuiltChunk.class)
+@Mixin(ChunkRenderDispatcher.RenderChunk.class)
 public class MixinBuiltChunk {
 
-    @Shadow @Final private Map<RenderLayer, VertexBuffer> buffers;
+    @Shadow @Final private Map<RenderType, VertexBuffer> buffers;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    public void onInit(ChunkBuilder outer, CallbackInfo ci) {
-        this.buffers.putAll(KamiRenderLayers.INSTANCE.getLayers().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> new VertexBuffer(entry.getValue()))));
+    public void onInit(ChunkRenderDispatcher outer, CallbackInfo ci) {
+        this.buffers.putAll(KamiRenderLayers.INSTANCE.getLayers().entrySet().betweenClosedStream().collect(Collectors.toMap(Map.Entry::getKey, entry -> new VertexBuffer(entry.getValue()))));
     }
 
 }

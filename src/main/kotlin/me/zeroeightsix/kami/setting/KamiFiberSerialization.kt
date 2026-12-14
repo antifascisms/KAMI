@@ -11,7 +11,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Objects
-
 /**
  * A copy of [io.github.fablabsmc.fablabs.api.fiber.v1.serialization.FiberSerialization] that fails softly if an exception occurs while deserialising a value
  */

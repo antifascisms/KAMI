@@ -1,16 +1,15 @@
 package me.zeroeightsix.kami.mixin.client;
 
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-
-@Mixin(GameMessageS2CPacket.class)
+@Mixin(ClientboundSystemChatPacket.class)
 public interface IChatMessageS2CPacket {
 
     @Accessor
-    void setMessage(Text text);
+    void setMessage(Component text);
     @Accessor
-    Text getMessage();
+    Component getMessage();
 
 }

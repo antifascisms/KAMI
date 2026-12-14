@@ -4,16 +4,15 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting;
 import me.zeroeightsix.kami.feature.FindFeature;
 import me.zeroeightsix.kami.feature.FullFeature;
 import me.zeroeightsix.kami.setting.SettingVisibility;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-
 @FindFeature(findDescendants = true)
 public class Module extends FullFeature {
 
     private final Category category = getAnnotation().category();
-    protected static final MinecraftClient mc = MinecraftClient.getInstance();
+    protected static final Minecraft mc = Minecraft.getInstance();
 
     @Setting(name = "Show in active modules")
     @SettingVisibility.Constant(false)

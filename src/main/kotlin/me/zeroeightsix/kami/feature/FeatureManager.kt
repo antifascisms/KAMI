@@ -6,7 +6,6 @@ import me.zeroeightsix.kami.feature.command.Command
 import me.zeroeightsix.kami.feature.module.Module
 import me.zeroeightsix.kami.feature.plugin.Plugin
 import org.reflections.Reflections
-
 object FeatureManager {
 
     val features = mutableListOf<Feature>()

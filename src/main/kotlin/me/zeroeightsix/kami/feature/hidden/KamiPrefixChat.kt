@@ -8,7 +8,6 @@ import me.zeroeightsix.kami.feature.FindFeature
 import me.zeroeightsix.kami.gui.windows.Settings
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.mixin.extend.openChatScreen
-
 @FindFeature
 object KamiPrefixChat : Feature {
     override var name: String = "Kami prefix chat opener"
@@ -18,7 +17,7 @@ object KamiPrefixChat : Feature {
         super.init()
         KamiMod.EVENT_BUS.subscribe(
             Listener({ event: CharTypedEvent ->
-                if (Settings.openChatWhenCommandPrefixPressed && mc.currentScreen === null && event.char == Settings.commandPrefix) {
+                if (Settings.openChatWhenCommandPrefixPressed && mc.screen === null && event.char == Settings.commandPrefix) {
                     mc.openChatScreen(event.char.toString())
                     event.cancel()
                 }

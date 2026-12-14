@@ -46,7 +46,6 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import kotlin.reflect.KMutableProperty0
 import me.zeroeightsix.kami.Colour
-
 typealias WindowFlags = Int
 
 object ImguiDSL {

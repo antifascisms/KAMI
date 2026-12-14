@@ -9,16 +9,15 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import me.zeroeightsix.kami.feature.FeatureManager
 import me.zeroeightsix.kami.feature.FeatureManager.getByName
 import me.zeroeightsix.kami.feature.plugin.Plugin
-import net.minecraft.command.CommandSource
-import net.minecraft.text.LiteralText
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.network.chat.Component
 import java.util.concurrent.CompletableFuture
 import java.util.function.Function
-
 class PluginArgumentType : ArgumentType<Plugin> {
 
     private val examples: MutableCollection<String> = mutableListOf("Aura", "CameraClip", "Flight")
     private val invalidPluginException = DynamicCommandExceptionType(
-        Function { `object`: Any -> LiteralText("Unknown module '$`object`'") }
+        Function { `object`: Any -> Component.literal("Unknown module '$`object`'") }
     )
 
     companion object {
@@ -40,8 +39,8 @@ class PluginArgumentType : ArgumentType<Plugin> {
         context: CommandContext<S>?,
         builder: SuggestionsBuilder?
     ): CompletableFuture<Suggestions?>? {
-        return CommandSource.suggestMatching(
-            FeatureManager.plugins.stream().map { obj: Plugin -> obj.name },
+        return SharedSuggestionProvider.suggest(
+            FeatureManager.plugins.betweenClosedStream().map { obj: Plugin -> obj.name },
             builder
         )
     }

@@ -67,10 +67,9 @@ import me.zeroeightsix.kami.target.createTargetsType
 import me.zeroeightsix.kami.then
 import me.zeroeightsix.kami.unsignedInt
 import me.zeroeightsix.kami.util.Bind
-import net.minecraft.client.util.InputUtil
-import net.minecraft.command.CommandSource
-import net.minecraft.util.Identifier
-
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.resources.Identifier
 object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), JanksonValueSerializer(false)) {
 
     /** Config types **/
@@ -473,7 +472,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 var s = it.toLowerCase()
 
                 fun remove(part: String): Boolean {
-                    val removed = s.replace(part, "")
+                    val removed = s.updateOrDestroy(part, "")
                     val changed = s != removed
                     s = removed
                     return changed
@@ -483,7 +482,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 val alt = remove("alt+")
                 val shift = remove("shift+")
 
-                s = s.removePrefix("key.keyboard.")
+                s = s.removePrefix("key.keyboardHandler.")
 
                 Bind(
                     ctrl,
@@ -497,7 +496,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 if (it.isCtrl) s += "ctrl+"
                 if (it.isAlt) s += "alt+"
                 if (it.isShift) s += "shift+"
-                s += it.code.translationKey
+                s += it.value.translationKey
                 s
             }
         )
@@ -510,8 +509,8 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 val left = b.remaining.substring(range)
                 val right = b.remaining.toLowerCase().removeRange(range)
                 Stream.concat(
-                    listOf("ctrl+", "shift+", "alt+").stream(),
-                    bindMap.keys.stream()
+                    listOf("ctrl+", "shift+", "alt+").betweenClosedStream(),
+                    bindMap.keys.betweenClosedStream()
                 ).forEach {
                     if (it.startsWith(right)) b.suggest("$left$it")
                 }
@@ -538,10 +537,10 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
     val friendsType =
         ConfigTypes.makeList(profileType)
 
-    private val bindMap = (InputUtil.Type.KEYSYM.getMap()).mapNotNull {
+    private val bindMap = (InputConstants.Type.KEYSYM.getMap()).mapNotNull {
         val name = it.value.translationKey.also { s ->
-            if (!s.startsWith("key.keyboard")) return@mapNotNull null
-        }.removePrefix("key.keyboard.").replace('.', '-')
+            if (!s.startsWith("key.keyboardHandler")) return@mapNotNull null
+        }.removePrefix("key.keyboardHandler.").updateOrDestroy('.', '-')
 
         Pair(name, Bind.Code(it.value!!))
     }.toMap()
@@ -563,7 +562,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 }
                 null
             },
-            { _, b -> CommandSource.suggestMatching(listOf("true", "false"), b) }
+            { _, b -> SharedSuggestionProvider.suggest(listOf("true", "false"), b) }
         )
     }
 
@@ -670,7 +669,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                         null
                     },
                     { _, b ->
-                        CommandSource.suggestMatching(values, b)
+                        SharedSuggestionProvider.suggest(values, b)
                     },
                     type = "enum"
                 )

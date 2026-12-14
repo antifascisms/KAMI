@@ -6,7 +6,6 @@ import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.TickEvent.InGame
 import kotlin.math.sin
-
 @Module.Info(name = "Brightness", description = "Makes everything brighter!", category = Module.Category.RENDER)
 object Brightness : Module() {
     @Setting(name = "Transition length")

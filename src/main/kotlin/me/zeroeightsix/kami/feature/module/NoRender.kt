@@ -4,12 +4,11 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PacketEvent
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket
-import net.minecraft.network.packet.s2c.play.ExperienceOrbSpawnS2CPacket
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket
-import net.minecraft.network.packet.s2c.play.LightUpdateS2CPacket
-import net.minecraft.network.packet.s2c.play.MobSpawnS2CPacket
-
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
+import net.minecraft.network.protocol.game.ClientboundAddExperienceOrbPacket
+import net.minecraft.network.protocol.game.ClientboundExplodePacket
+import net.minecraft.network.protocol.game.ClientboundLightUpdatePacket
+import net.minecraft.network.protocol.game.ClientboundAddMobPacket
 @Module.Info(
     name = "NoRender",
     category = Module.Category.RENDER,
@@ -41,11 +40,11 @@ object NoRender : Module() {
     private val receiveListener = Listener({ event: PacketEvent.Receive ->
         val packet = event.packet
         when {
-            packet is MobSpawnS2CPacket && mobs -> event.cancel()
-            packet is EntitySpawnS2CPacket && objects -> event.cancel()
-            packet is ExperienceOrbSpawnS2CPacket && experienceOrbs -> event.cancel()
-            packet is ExplosionS2CPacket && explosions -> event.cancel()
-            packet is LightUpdateS2CPacket && skyLightUpdates -> event.cancel()
+            packet is ClientboundAddMobPacket && mobs -> event.cancel()
+            packet is ClientboundAddEntityPacket && objects -> event.cancel()
+            packet is ClientboundAddExperienceOrbPacket && experienceOrbs -> event.cancel()
+            packet is ClientboundExplodePacket && explosions -> event.cancel()
+            packet is ClientboundLightUpdatePacket && skyLightUpdates -> event.cancel()
         }
     })
 }

@@ -8,9 +8,8 @@ import me.zeroeightsix.kami.gui.text.CompiledText
 import net.arikia.dev.drpc.DiscordEventHandlers
 import net.arikia.dev.drpc.DiscordRPC
 import net.arikia.dev.drpc.DiscordRichPresence
-import net.minecraft.util.Util.OperatingSystem
-import net.minecraft.util.Util.getOperatingSystem
-
+import net.minecraft.util.Util.OS
+import net.minecraft.util.Util.getPlatform
 @Module.Info(name = "DiscordRPC", category = Module.Category.MISC, description = "Discord Rich presence")
 object DiscordStatus : Module() {
     @Setting
@@ -76,10 +75,10 @@ object DiscordStatus : Module() {
         lastUpdate = System.currentTimeMillis() - updateLimit // Make it update instantly
     }
 
-    private fun getOperatingSystemMessage() = when (getOperatingSystem()) {
-        OperatingSystem.WINDOWS -> "win dow"
-        OperatingSystem.OSX -> "appl e"
-        OperatingSystem.LINUX -> "i use arch btw B)"
+    private fun getOperatingSystemMessage() = when (getPlatform()) {
+        OS.WINDOWS -> "win dow"
+        OS.OSX -> "appl e"
+        OS.LINUX -> "i use arch btw B)"
         else -> "wtf temple os how"
     }
 }

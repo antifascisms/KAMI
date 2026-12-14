@@ -1,19 +1,18 @@
 package me.zeroeightsix.kami.mixin.client;
 
 import me.zeroeightsix.kami.feature.module.SignSpammer;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.Packet;
-import net.minecraft.network.packet.c2s.play.UpdateSignC2SPacket;
-import net.minecraft.network.packet.s2c.play.SignEditorOpenS2CPacket;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
-
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public abstract class MixinClientPlayNetworkHandler {
     @Shadow
     public abstract void sendPacket(Packet<?> packet);
@@ -22,17 +21,17 @@ public abstract class MixinClientPlayNetworkHandler {
             method = "onSignEditorOpen",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/network/ClientPlayerEntity;openEditSignScreen(Lnet/minecraft/block/entity/SignBlockEntity;)V"
+                    target = "Lnet/minecraft/client/player/LocalPlayer;openEditSignScreen(Lnet/minecraft/world/level/block/entity/SignBlockEntity;)V"
             ),
             cancellable = true,
             locals = LocalCapture.CAPTURE_FAILSOFT
     )
-    private void onSignEditorOpen(SignEditorOpenS2CPacket packet, CallbackInfo ci, BlockEntity blockEntity) {
+    private void onSignEditorOpen(ClientboundOpenSignEditorPacket packet, CallbackInfo ci, BlockEntity blockEntity) {
         // this variable is just here for some deduplication
         SignSpammer spammer = SignSpammer.INSTANCE;
         if (spammer.getEnabled()) {
             this.sendPacket(
-                    new UpdateSignC2SPacket(
+                    new ServerboundSignUpdatePacket(
                             packet.getPos(),
                             spammer.getLine1(),
                             spammer.getLine2(),

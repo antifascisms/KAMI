@@ -12,7 +12,6 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.inputStream
 import kotlin.io.path.outputStream
-
 interface FiberController {
     val rootPath: Path
 

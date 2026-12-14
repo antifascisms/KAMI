@@ -8,17 +8,16 @@ import me.zeroeightsix.kami.kotlin
 import me.zeroeightsix.kami.setting.SettingVisibility
 import me.zeroeightsix.kami.util.asVec3d
 import me.zeroeightsix.kami.util.singleVec
-import net.minecraft.block.FluidBlock
-import net.minecraft.client.network.ClientPlayerEntity
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket
-import net.minecraft.util.math.BlockBox
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.RaycastContext
+import net.minecraft.world.level.block.LiquidBlock
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
+import net.minecraft.world.level.levelgen.structure.BoundingBox
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.ClipContext
 import java.util.stream.Stream
-
 @Module.Info(
     name = "Nuker",
     category = Module.Category.PLAYER,
@@ -49,7 +48,7 @@ object Nuker : Module() {
 
     private val range
         get() =
-            if (usePlayerRange) mc.interactionManager?.reachDistance?.toDouble() ?: hitRange
+            if (usePlayerRange) mc.gameMode?.pickRange?.toDouble() ?: hitRange
             else hitRange
 
     @Suppress("UNUSED")
@@ -83,15 +82,15 @@ object Nuker : Module() {
     })
 
     private fun getValidBlocks(
-        player: ClientPlayerEntity,
-        world: ClientWorld,
+        player: LocalPlayer,
+        world: ClientLevel,
         range: Double,
         onlyAbove: Boolean
     ): Stream<BlockPos> {
         val topRight = BlockPos(player.pos.add(singleVec(range)))
         val bottomLeft = BlockPos(player.pos.subtract(range, if (onlyAbove) 0.0 else range, range))
 
-        return BlockPos.stream(BlockBox(bottomLeft, topRight))
+        return BlockPos.stream(BoundingBox(bottomLeft, topRight))
             .filter { validate(player, world, it, range) }
     }
 
@@ -101,39 +100,39 @@ object Nuker : Module() {
      * @param op if `true`, mining is started. Otherwise, it is stopped.
      */
     private fun mine(block: BlockPos, op: Boolean) {
-        mc.networkHandler?.sendPacket(
-            PlayerActionC2SPacket(
-                if (op) PlayerActionC2SPacket.Action.START_DESTROY_BLOCK
-                else PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
+        mc.connection?.sendPacket(
+            ServerboundPlayerActionPacket(
+                if (op) ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK
+                else ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
                 block,
                 Direction.DOWN
             )
         )
     }
 
-    private fun nextBlock(player: ClientPlayerEntity, world: ClientWorld, range: Double) =
+    private fun nextBlock(player: LocalPlayer, world: ClientLevel, range: Double) =
         getValidBlocks(player, world, range, this.flatten).findFirst().kotlin
 
-    private fun instantMineBlocks(player: ClientPlayerEntity, world: ClientWorld, range: Double) {
+    private fun instantMineBlocks(player: LocalPlayer, world: ClientLevel, range: Double) {
         getValidBlocks(player, world, range, this.flatten)
             .filter { canInstaMine(player, world, it) }
             .forEach { mine(it, true) }
     }
 
-    private fun canInstaMine(player: ClientPlayerEntity, world: ClientWorld, block: BlockPos) =
+    private fun canInstaMine(player: LocalPlayer, world: ClientLevel, block: BlockPos) =
         player.isCreative || world.getBlockState(block).calcBlockBreakingDelta(player, world, block) >= 1
 
-    private fun validate(player: ClientPlayerEntity, world: ClientWorld, block: BlockPos, range: Double): Boolean {
+    private fun validate(player: LocalPlayer, world: ClientLevel, block: BlockPos, range: Double): Boolean {
         val state = world.getBlockState(block)
 
         val throughBlockCheck =
             throughBlocks ||
                 world.raycast(
-                    RaycastContext(
-                        Vec3d(player.pos.x, player.eyeY, player.pos.z),
+                    ClipContext(
+                        Vec3(player.pos.x, player.eyeY, player.pos.z),
                         block.asVec3d.add(singleVec(0.5)),
-                        RaycastContext.ShapeType.COLLIDER,
-                        RaycastContext.FluidHandling.NONE,
+                        ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE,
                         player
                     )
                 ).blockPos == block
@@ -141,11 +140,11 @@ object Nuker : Module() {
         if (!throughBlockCheck) return false
 
         return !state.isAir &&
-            state.block !is FluidBlock &&
-            block.isWithinDistance(
+            state.block !is LiquidBlock &&
+            block.closerThan(
                 player.pos,
                 range
             ) &&
-            (player.isCreative || state.getHardness(world, block) >= 0)
+            (player.isCreative || state.getDestroySpeed(world, block) >= 0)
     }
 }

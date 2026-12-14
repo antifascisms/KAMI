@@ -7,12 +7,11 @@ import me.zeroeightsix.kami.event.EntityEvent;
 import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.AutoReconnect;
 import me.zeroeightsix.kami.feature.module.Module;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.s2c.play.DisconnectS2CPacket;
-import net.minecraft.text.LiteralText;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
+import net.minecraft.network.chat.Component;
 
 import java.util.Objects;
-
 @Module.Info(name = "AutoLog", description = "Automatically log when in danger or on low health", category = Module.Category.COMBAT)
 public class AutoLog extends Module {
 
@@ -44,7 +43,7 @@ public class AutoLog extends Module {
         if (shouldLog) {
             shouldLog = false;
             if (System.currentTimeMillis() - lastLog < 2000) return;
-            Objects.requireNonNull(MinecraftClient.getInstance().getNetworkHandler()).onDisconnect(new DisconnectS2CPacket(new LiteralText("AutoLogged")));
+            Objects.requireNonNull(Minecraft.getInstance().getConnection()).onDisconnect(new ClientboundDisconnectPacket(Component.literal("AutoLogged")));
         }
     });
 

@@ -22,7 +22,6 @@ import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.setting.KamiConfig
 import me.zeroeightsix.kami.setting.settingInterface
-
 @GenerateType
 class GraphPinnableWidget(
     name: String,
@@ -108,7 +107,7 @@ class GraphPinnableWidget(
 
     override fun postWindow() {
         // You'd think that `dsl.window` doesn't display the window if edit is false, but it still does. So we just check the value ourselves.
-        if (edit && mc.currentScreen is KamiGuiScreen) {
+        if (edit && mc.screen is KamiGuiScreen) {
             window("Edit $name", ::edit, ImGuiWindowFlags.AlwaysAutoResize) {
                 editVarComboIndex = numVarMap.keys.indexOf(this.variable.name)
                 combo("Variable##$name-graph-var", ::editVarComboIndex, numVarMapComboItems) {

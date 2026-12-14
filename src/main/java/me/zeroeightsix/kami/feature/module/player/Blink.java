@@ -7,19 +7,18 @@ import me.zeroeightsix.kami.event.PacketEvent;
 import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.util.Texts;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.Packet;
-import net.minecraft.network.listener.PacketListener;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerSpawnS2CPacket;
-import net.minecraft.util.Formatting;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.PacketListener;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundAddPlayerPacket;
+import net.minecraft.ChatFormatting;
 
 import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.Queue;
-
 @Module.Info(name = "Blink", category = Module.Category.PLAYER)
 public class Blink extends Module {
     @Setting(comment = "Will not attempt to send packets if you are more than 10 blocks away from where you blinked")
@@ -34,7 +33,7 @@ public class Blink extends Module {
     @Setting(comment = "The percent of cached packets to send per tick")
     private @Setting.Constrain.Range(min = 1d, max = 100d, step = Double.MIN_VALUE) int percentOfPacketsPerTick = 50;
 
-    private OtherClientPlayerEntity clonedPlayer; // Fake Player when player blinked
+    private RemotePlayer clonedPlayer; // Fake Player when player blinked
     Queue<Packet> packets = new ArrayDeque<>(); // Create list to hold our packets
     private float packetsPerClump = 0;
     static int FAKE_PLAYER_ID = -68419;
@@ -42,20 +41,20 @@ public class Blink extends Module {
     @EventHandler
     public Listener<PacketEvent.Send> listener = new Listener<>(event -> {
         // We don't want to withhold login packets if a player logs out with blink enabled
-        if (event.getPacket() instanceof PlayerMoveC2SPacket || (withholdAllPackets && mc.world != null && !(event.getPacket() instanceof PlayerRespawnS2CPacket) && !(event.getPacket() instanceof PlayerSpawnS2CPacket))) {
+        if (event.getPacket() instanceof ServerboundMovePlayerPacket || (withholdAllPackets && mc.world != null && !(event.getPacket() instanceof ClientboundRespawnPacket) && !(event.getPacket() instanceof ClientboundAddPlayerPacket))) {
             event.cancel();
             packets.add(event.getPacket());
 
             // Create a sense of urgency to unblink when approaching packet threshold
-            Formatting packetColor = Formatting.WHITE;
-            if (packets.size() > maxPacketAmount*(0.6f)) packetColor = Formatting.YELLOW;
-            if (packets.size() > maxPacketAmount) packetColor = Formatting.RED;
+            ChatFormatting packetColor = ChatFormatting.WHITE;
+            if (packets.size() > maxPacketAmount*(0.6f)) packetColor = ChatFormatting.YELLOW;
+            if (packets.size() > maxPacketAmount) packetColor = ChatFormatting.RED;
 
             // Shows up above hotbar
-            mc.player.sendMessage(Texts.f(Formatting.WHITE, Texts.append(
+            mc.player.sendMessage(Texts.f(ChatFormatting.WHITE, Texts.append(
                     Texts.lit("Packets "),
                     Texts.flit(packetColor, Integer.toString(packets.size())),
-                    Texts.flit(Formatting.WHITE, "/"+(isCancelable?Integer.toString(maxPacketAmount):"∞")))),
+                    Texts.flit(ChatFormatting.WHITE, "/"+(isCancelable?Integer.toString(maxPacketAmount):"∞")))),
                     true);
         }
     });
@@ -65,7 +64,7 @@ public class Blink extends Module {
         if (getAlwaysListening()) {
             for (int i = 0; i < packetsPerClump; i++)
                 if (!packets.isEmpty())
-                    Objects.requireNonNull(mc.getNetworkHandler()).sendPacket(packets.poll());
+                    Objects.requireNonNull(mc.getConnection()).sendPacket(packets.poll());
                 else setAlwaysListening(false);
         }
     });
@@ -74,9 +73,9 @@ public class Blink extends Module {
     public void onEnable() {
         if (mc.player != null) {
             assert mc.world != null;
-            clonedPlayer = new OtherClientPlayerEntity(mc.world, mc.getSession().getProfile()); // Create Fake Player
-            clonedPlayer.copyFrom(mc.player);
-            clonedPlayer.headYaw = mc.player.headYaw;
+            clonedPlayer = new RemotePlayer(mc.world, mc.getUser().getLocalGameProfile()); // Create Fake Player
+            clonedPlayer.restoreFrom(mc.player);
+            clonedPlayer.yHeadRot = mc.player.yHeadRot;
             mc.world.addEntity(FAKE_PLAYER_ID, clonedPlayer); //There is likely not going to be an entity with this id
         }
     }
@@ -85,17 +84,17 @@ public class Blink extends Module {
     public void onDisable() {
         if (packets.size() > maxPacketAmount && isCancelable && mc.player != null) {
             if (clonedPlayer != null)  // We don't want a NPE when a player tries to disable blink after logging in
-                mc.player.updatePosition(clonedPlayer.getX(), clonedPlayer.getY(), clonedPlayer.getZ()); // Snap back to where we were
+                mc.player.setPos(clonedPlayer.getX(), clonedPlayer.getY(), clonedPlayer.getZ()); // Snap back to where we were
             packets.clear(); //Empty the list of packets to send
         }
 
-        if (!gradualPacketMode) while (!packets.isEmpty()) Objects.requireNonNull(mc.getNetworkHandler()).sendPacket(packets.poll()); // Send all packets at once
+        if (!gradualPacketMode) while (!packets.isEmpty()) Objects.requireNonNull(mc.getConnection()).sendPacket(packets.poll()); // Send all packets at once
         else {
             setAlwaysListening(true);
             packetsPerClump = packets.size()*(percentOfPacketsPerTick/100f); // Get the amount of packets to send
         }
 
-        PlayerEntity localPlayer = mc.player;
+        Player localPlayer = mc.player;
         if (localPlayer != null && mc.world != null) {
             mc.world.removeEntity(FAKE_PLAYER_ID); // Remove fake blink Player
             clonedPlayer = null;

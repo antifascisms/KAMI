@@ -3,11 +3,10 @@ package me.zeroeightsix.kami.feature.module
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PacketEvent.Send
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket
-
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
 @Module.Info(name = "PortalGodMode", category = Module.Category.PLAYER)
 object PortalGodMode : Module() {
-    var sent: TeleportConfirmC2SPacket? = null
+    var sent: ServerboundAcceptTeleportationPacket? = null
 
     override fun onEnable() {
         sent = null
@@ -15,13 +14,13 @@ object PortalGodMode : Module() {
 
     override fun onDisable() {
         sent?.let {
-            mc.networkHandler?.sendPacket(sent)
+            mc.connection?.sendPacket(sent)
         }
     }
 
     @EventHandler
     var listener = Listener({ event: Send ->
-        if (event.packet is TeleportConfirmC2SPacket) {
+        if (event.packet is ServerboundAcceptTeleportationPacket) {
             event.cancel()
             sent = event.packet
         }
