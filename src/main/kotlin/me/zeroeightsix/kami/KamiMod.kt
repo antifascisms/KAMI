@@ -28,5 +28,13 @@ class KamiMod : ModInitializer {
         KamiConfig // Initialises KamiConfig, which constructs & loads config
 
         log.info("$MODNAME initialised")
+
+        // Development aid: -Dkami.mixinAudit=true force-loads every mixin target now, so broken injection
+        // points surface at startup instead of when a class happens to be loaded later.
+        if (java.lang.Boolean.getBoolean("kami.mixinAudit")) {
+            log.info("Auditing mixins")
+            org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit()
+            log.info("Mixin audit complete")
+        }
     }
 }

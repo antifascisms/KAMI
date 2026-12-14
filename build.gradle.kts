@@ -67,9 +67,6 @@ dependencies {
     bundle("net.jodah:typetools:0.6.3")
     bundle("me.xdrop:fuzzywuzzy:$fuzzywuzzy_version")
 
-    // Discord RPC
-    bundle("com.github.Vatuu:discord-rpc:1.6.2")
-
     // imgui
     bundle("io.github.spair:imgui-java-binding:$imgui_version")
     bundle("io.github.spair:imgui-java-lwjgl3:$imgui_version") { isTransitive = false }
@@ -98,5 +95,12 @@ tasks {
         filesMatching("fabric.mod.json") {
             expand("version" to version)
         }
+    }
+}
+
+// `./gradlew runClient -PmixinAudit` applies every mixin at startup and logs each failed injection.
+if (project.hasProperty("mixinAudit")) {
+    loom.runs.named("client") {
+        vmArgs("-Dkami.mixinAudit=true", "-Dmixin.ignoreRequired=true", "-Dmixin.debug.countInjections=true")
     }
 }
