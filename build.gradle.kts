@@ -104,3 +104,12 @@ if (project.hasProperty("mixinAudit")) {
         vmArgs("-Dkami.mixinAudit=true", "-Dmixin.ignoreRequired=true", "-Dmixin.debug.countInjections=true")
     }
 }
+
+// Run the game on a release (Temurin) JDK 25. An early-access JDK 25 build (e.g. "25-loom") lacks APIs
+// Minecraft 26.3 calls, such as Math.powExact, and crashes at startup.
+tasks.withType<net.fabricmc.loom.task.RunGameTask>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+        vendor.set(JvmVendorSpec.ADOPTIUM)
+    })
+}
