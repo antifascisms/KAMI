@@ -30,7 +30,7 @@ class SettingArgumentType(
     @Throws(CommandSyntaxException::class)
     override fun parse(reader: StringReader): ConfigNode {
         val feature = findDependencyValue(reader)
-        val string = when (isQuotedStringStart(reader.last())) {
+        val string = when (isQuotedStringStart(reader.peek())) {
             true -> reader.readQuotedString()
             false -> reader.readUnquotedString()
         }

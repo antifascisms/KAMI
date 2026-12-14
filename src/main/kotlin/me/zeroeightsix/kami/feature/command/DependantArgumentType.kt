@@ -25,14 +25,14 @@ abstract class DependantArgumentType<T, D>(
         reader.cursor = 0.coerceAtLeast(reader.cursor - 1)
         while (words > 0) {
             reader.cursor = 0.coerceAtLeast(reader.cursor - 1) // Move to the end of the previous argument
-            var quoted = reader.last() == '"'
+            var quoted = reader.peek() == '"'
             // Move to the front of the previous argument
             while (reader.cursor > 0) {
                 reader.cursor = reader.cursor - 1
-                val prev = reader.last()
+                val prev = reader.peek()
                 if (quoted && prev == '"' && reader.cursor > 0) { // Unescaped quote found
                     reader.cursor--
-                    if (reader.last() != '\\') break
+                    if (reader.peek() != '\\') break
                 } else if (!quoted && prev == ' ') break
             }
             words--

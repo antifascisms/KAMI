@@ -46,6 +46,9 @@ object PlayerMovementSpoofer : Feature, Listenable {
     private val onGround: Boolean
         get() = mc.player?.onGround() ?: true
 
+    private val horizontalCollision: Boolean
+        get() = mc.player?.horizontalCollision ?: false
+
     // Both rotation and position have a priority: some modules might be considered
     private var rotation: YawPitch? = null
     private var rotationPriority = -1
@@ -66,7 +69,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
 
             val ipacket = packet as IPlayerMoveC2SPacket
             rotation?.let {
-                ipacket.setYBodyRot(it.first)
+                ipacket.setYaw(it.first)
                 ipacket.setPitch(it.second)
                 rotationPriority = -1
             }
@@ -88,7 +91,7 @@ object PlayerMovementSpoofer : Feature, Listenable {
                 }
             }
             else -> {
-                mc.connection?.send(ServerboundMovePlayerPacket.Rot(yaw, pitch, onGround))
+                mc.connection?.send(ServerboundMovePlayerPacket.Rot(yaw, pitch, onGround, horizontalCollision))
                 if (mode == Mode.INSTANT_SKIPNEXT) {
                     skipNext = true
                 }
@@ -110,7 +113,8 @@ object PlayerMovementSpoofer : Feature, Listenable {
                         position.x,
                         position.y,
                         position.z,
-                        onGround
+                        onGround,
+                        horizontalCollision
                     )
                 )
                 if (mode == Mode.INSTANT_SKIPNEXT) {
@@ -140,7 +144,8 @@ object PlayerMovementSpoofer : Feature, Listenable {
                         position.z,
                         yaw,
                         pitch,
-                        onGround
+                        onGround,
+                        horizontalCollision
                     )
                 )
                 if (mode == Mode.INSTANT_SKIPNEXT) {

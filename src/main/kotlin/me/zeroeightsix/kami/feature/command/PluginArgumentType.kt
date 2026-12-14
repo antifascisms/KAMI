@@ -38,10 +38,10 @@ class PluginArgumentType : ArgumentType<Plugin> {
     override fun <S> listSuggestions(
         context: CommandContext<S>?,
         builder: SuggestionsBuilder?
-    ): CompletableFuture<Suggestions?>? {
+    ): CompletableFuture<Suggestions> {
         return SharedSuggestionProvider.suggest(
             FeatureManager.plugins.stream().map { obj: Plugin -> obj.name },
-            builder
+            builder!!
         )
     }
 

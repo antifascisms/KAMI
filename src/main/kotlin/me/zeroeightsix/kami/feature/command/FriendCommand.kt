@@ -161,7 +161,7 @@ object FriendCommand : Command() {
             conn.doInput = true
             conn.requestMethod = "POST"
             val os = conn.outputStream
-            os.save(data.toByteArray(charset("UTF-8")))
+            os.write(data.toByteArray(charset("UTF-8")))
             os.close()
             // read the response
             val input: InputStream = BufferedInputStream(conn.inputStream)

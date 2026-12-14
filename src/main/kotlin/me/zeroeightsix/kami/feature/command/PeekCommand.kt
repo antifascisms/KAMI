@@ -8,20 +8,21 @@ import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.KamiMod
 import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.mc
-import me.zeroeightsix.kami.mixin.client.IShulkerBoxBlockEntity
 import me.zeroeightsix.kami.util.ShulkerBoxCommon
 import me.zeroeightsix.kami.util.text
-import net.minecraft.world.level.block.ShulkerBoxBlock
-import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity
-import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen
-import net.minecraft.world.item.BlockItem
-import net.minecraft.world.inventory.ShulkerBoxMenu
-import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting.RED
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.core.NonNullList
+import net.minecraft.core.component.DataComponents
+import net.minecraft.network.chat.Component
+import net.minecraft.world.SimpleContainer
+import net.minecraft.world.inventory.ShulkerBoxMenu
+import net.minecraft.world.item.ItemStack
+
 @Suppress("UNUSED")
 object PeekCommand : Command(), Listenable {
-    private var sb: ShulkerBoxBlockEntity? = null
+    private var pending: Pair<SimpleContainer, Component>? = null
 
     private val FAILED_EXCEPTION =
         DynamicCommandExceptionType { Component.literal(it.toString()) }
@@ -29,19 +30,14 @@ object PeekCommand : Command(), Listenable {
     override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("peek") {
             does {
-                val stack = mc.player?.inventory?.mainHandItem
-                if (ShulkerBoxCommon.isShulkerBox(stack?.item)) {
-                    val entityBox =
-                        ShulkerBoxBlockEntity(((stack?.item as BlockItem).block as ShulkerBoxBlock).color)
-                    val tag = stack.getTagElement("BlockEntityTag")
-                    val state = mc.level?.getBlockState(entityBox.pos)
-                    if (tag != null && state != null) {
-                        entityBox.fromTag(state, tag)
-                        sb = entityBox
-                        KamiMod.EVENT_BUS.subscribe(this@PeekCommand)
-                    } else {
-                        throw FAILED_EXCEPTION.create("Couldn't peek into shulker box. It might be empty.")
-                    }
+                val stack = mc.player?.mainHandItem
+                if (stack != null && ShulkerBoxCommon.isShulkerBox(stack.item)) {
+                    val contents = stack.get(DataComponents.CONTAINER)
+                        ?: throw FAILED_EXCEPTION.create("Couldn't peek into shulker box. It might be empty.")
+                    val items = NonNullList.withSize(27, ItemStack.EMPTY)
+                    contents.copyInto(items)
+                    pending = SimpleContainer(*items.toTypedArray()) to stack.hoverName
+                    KamiMod.EVENT_BUS.subscribe(this@PeekCommand)
                 } else {
                     throw FAILED_EXCEPTION.create("You must be holding a shulker box to peek into.")
                 }
@@ -53,27 +49,15 @@ object PeekCommand : Command(), Listenable {
     @EventHandler
     var tickListener = Listener<TickEvent.InGame>({
         val player = it.player
-        if (sb != null) {
+        pending?.let { (container, name) ->
             try {
-                val container = (sb as IShulkerBoxBlockEntity?)!!.invokeCreateScreenHandler(
-                    -1,
-                    player?.inventory
-                ) as ShulkerBoxMenu
-                val gui = ShulkerBoxScreen(
-                    container,
-                    player?.inventory,
-                    sb!!.displayName
-                )
-                mc.gui.setScreen(gui)
-                sb = null
+                val menu = ShulkerBoxMenu(-1, player.inventory, container)
+                mc.gui.setScreen(ShulkerBoxScreen(menu, player.inventory, name))
             } catch (e: Exception) {
-                player?.sendMessage(
-                    text(RED, "Failed to read shulker box contents."),
-                    true
-                )
+                player.sendOverlayMessage(text(RED, "Failed to read shulker box contents."))
             }
-            KamiMod.EVENT_BUS.unsubscribe(this)
         }
-    }
-    )
+        pending = null
+        KamiMod.EVENT_BUS.unsubscribe(this)
+    })
 }

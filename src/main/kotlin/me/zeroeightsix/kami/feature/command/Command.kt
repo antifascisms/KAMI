@@ -39,6 +39,17 @@ abstract class Command : Feature {
         @JvmField
         var dispatcher = CommandDispatcher<SharedSuggestionProvider>()
 
+        /** Registry context for argument types that need registry access (items, blocks). Built from vanilla data. */
+        val commandBuildContext: net.minecraft.commands.CommandBuildContext by lazy {
+            net.minecraft.commands.CommandBuildContext.simple(
+                net.minecraft.core.HolderLookup.Provider.create(
+                    net.minecraft.core.registries.BuiltInRegistries.REGISTRY.stream()
+                        .map { it as net.minecraft.core.HolderLookup.RegistryLookup<*> }
+                ),
+                net.minecraft.world.flag.FeatureFlags.REGISTRY.allFlags()
+            )
+        }
+
         @JvmField
         var SECTION_SIGN = '\u00A7'
 

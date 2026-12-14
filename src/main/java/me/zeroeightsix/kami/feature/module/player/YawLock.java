@@ -29,7 +29,7 @@ public class YawLock extends Module {
             yaw = Math.round(yaw / angle) * angle;
             player.yaw = yaw;
             Entity vehicle = player.getVehicle();
-            if (player.isHandsBusy() && vehicle != null) vehicle.yaw = yaw;
+            if (player.isPassenger() && vehicle != null) vehicle.yaw = yaw;
         } else {
             player.yaw = Mth.clamp(yaw - 180, -180, 180);
         }

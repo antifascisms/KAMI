@@ -16,13 +16,13 @@ public class AutoFish extends Module {
         if (mc.player != null && (mc.player.getMainHandItem().getItem() == Items.FISHING_ROD || mc.player.getOffhandItem().getItem() == Items.FISHING_ROD) && event.getPacket() instanceof ClientboundSoundPacket && SoundEvents.FISHING_BOBBER_SPLASH.equals(((ClientboundSoundPacket) event.getPacket()).getSound())) {
             new Thread(() -> {
                 try {
-                    Thread.startSleeping(200);
+                    Thread.sleep(200);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
                 ((IMinecraftClient) mc).callDoItemUse();
                 try {
-                    Thread.startSleeping(500);
+                    Thread.sleep(500);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }

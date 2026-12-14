@@ -18,7 +18,6 @@ import me.zeroeightsix.kami.setting.visibilityType
 import me.zeroeightsix.kami.util.text
 import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting.GOLD
 import net.minecraft.ChatFormatting.GRAY
 import net.minecraft.ChatFormatting.GREEN
@@ -146,7 +145,7 @@ fun ConfigNode.list(): Stream<Component?> = when (this) {
         }
     }
     else -> {
-        Stream.of(text(null, "unknown node"))
+        Stream.of<Component?>(text(null, "unknown node"))
     }
 }
 

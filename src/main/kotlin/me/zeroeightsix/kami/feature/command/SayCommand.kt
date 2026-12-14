@@ -8,7 +8,7 @@ object SayCommand : Command() {
         dispatcher register rootLiteral("say") {
             greedyString("message") {
                 does {
-                    mc.player?.sendChatMessage("message" from it)
+                    mc.connection?.sendChat("message" from it as String)
                     0
                 }
             }

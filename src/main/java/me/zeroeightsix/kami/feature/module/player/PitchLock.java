@@ -28,7 +28,7 @@ public class PitchLock extends Module {
             pitch = Math.round(pitch / angle) * angle;
             player.pitch = pitch;
             Entity vehicle = player.getVehicle();
-            if (player.isHandsBusy() && vehicle != null) vehicle.pitch = pitch;
+            if (player.isPassenger() && vehicle != null) vehicle.pitch = pitch;
         } else {
             player.pitch = Mth.clamp(pitch - 180, -180, 180);
         }

@@ -3,6 +3,7 @@ package me.zeroeightsix.kami.feature.command
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
 import me.zeroeightsix.kami.mc
+import me.zeroeightsix.kami.feature.command.Command.Companion.commandBuildContext
 import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.commands.arguments.item.ItemInput
 import net.minecraft.commands.arguments.item.ItemArgument
@@ -15,7 +16,7 @@ object GiveCommand : Command() {
 
     override fun register(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
         dispatcher register rootLiteral("give") {
-            argument("item", ItemArgument.item()) {
+            argument("item", ItemArgument.item(commandBuildContext)) {
                 does { ctx ->
                     give("item" from ctx, 1)
                     0
@@ -38,7 +39,7 @@ object GiveCommand : Command() {
             throw FAILED_EXCEPTION.create("You must be in creative mode to use this command")
         }
 
-        val stack: ItemStack = itemArgument.createItemStack(count, false)
+        val stack: ItemStack = itemArgument.createItemStack(count)
 
         if (player.mainHandItem?.isEmpty == true) {
             mc.gameMode?.handleCreativeModeItemAdd(stack, 36 + player.inventory?.selectedSlot!!)
