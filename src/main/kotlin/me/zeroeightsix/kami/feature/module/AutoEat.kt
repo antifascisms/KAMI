@@ -7,8 +7,8 @@ import me.zeroeightsix.kami.event.TickEvent.InGame
 import me.zeroeightsix.kami.mixin.client.IKeyBinding
 import me.zeroeightsix.kami.setting.SettingVisibility
 import net.minecraft.client.KeyMapping
-import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.ItemStack
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.InteractionHand
 import kotlin.math.roundToInt
 @Module.Info(name = "AutoEat", description = "Automatically eat when hungry", category = Module.Category.PLAYER)
@@ -35,9 +35,9 @@ object AutoEat : Module() {
         val restored = if (useCustomThreshold)
             threshold
         else
-            stack.item?.foodProperties?.hunger ?: 0
+            stack.get(DataComponents.FOOD)?.nutrition() ?: 0
 
-        return stack.item.group === CreativeModeTab.TAB_FOOD && 20 - food >= restored
+        return stack.has(DataComponents.FOOD) && 20 - food >= restored
     }
 
     @EventHandler
@@ -47,15 +47,15 @@ object AutoEat : Module() {
 
         eating?.let { hand ->
             // Set the use keybinding to true. This is so minecraft doesn't try to cancel the eating action because the key is 'no longer' held down.
-            KeyMapping.set((mc.options.keyUse as IKeyBinding).key, true)
-            mc.gameMode?.useItem(player, mc.level, hand)
+            KeyMapping.set((mc.options.keyUse as IKeyBinding).boundKey, true)
+            mc.gameMode?.useItem(player, hand)
             // If the current item isn't a valid food item, quit.
             // Usually happens when it is consumed.
             if (!isValid(player.inventory.getItem(player.inventory.selectedSlot), foodLevel)) {
                 // Stop trying to eat from this hand
                 eating = null
                 // Revert the key use binding to false.
-                KeyMapping.set((mc.options.keyUse as IKeyBinding).key, false)
+                KeyMapping.set((mc.options.keyUse as IKeyBinding).boundKey, false)
                 oldSlot?.let {
                     // If we had an oldSlot (nonnull if AutoEat modified the selected slot), revert to it
                     player.inventory.selectedSlot = it
@@ -71,7 +71,7 @@ object AutoEat : Module() {
             // No food in offhand, let's search the hotbar
             when (priority) {
                 Priority.HOTBAR_POSITION -> {
-                    (0..9).forEach { slot ->
+                    (0..8).forEach { slot ->
                         if (isValid(player.inventory.getItem(slot), foodLevel)) {
                             eating = InteractionHand.MAIN_HAND
                             oldSlot = player.inventory.selectedSlot
@@ -82,10 +82,10 @@ object AutoEat : Module() {
                 }
 
                 Priority.HUNGER_RESTORED -> {
-                    (0..9).filter {
+                    (0..8).filter {
                         isValid(player.inventory.getItem(it), foodLevel)
-                    }.maxBy {
-                        (player.inventory.getItem(it).item.foodProperties?.hunger ?: 0)
+                    }.maxByOrNull {
+                        (player.inventory.getItem(it).get(DataComponents.FOOD)?.nutrition() ?: 0)
                     }?.let {
                         eating = InteractionHand.MAIN_HAND
                         oldSlot = player.inventory.selectedSlot

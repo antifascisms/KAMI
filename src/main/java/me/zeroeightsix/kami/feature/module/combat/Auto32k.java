@@ -112,7 +112,7 @@ public class Auto32k extends Module {
 
         if (swapReady) {
             assert mc.gameMode != null;
-            mc.gameMode.handleInventoryMouseClick(container.containerId, 0, swordSlot - 32, ContainerInput.SWAP, mc.player);
+            mc.gameMode.handleContainerInput(container.containerId, 0, swordSlot - 32, ContainerInput.SWAP, mc.player);
             if (autoEnableHitAura) {
                 Aura.INSTANCE.enable();
             }
