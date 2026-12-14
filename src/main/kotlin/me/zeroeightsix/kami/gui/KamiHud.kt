@@ -4,12 +4,13 @@ import me.zeroeightsix.kami.gui.widgets.EnabledWidgets
 import me.zeroeightsix.kami.gui.widgets.PinnableWidget
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.tempSet
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
 object KamiHud {
 
-    fun renderHud(matrixStack: PoseStack) {
+    fun renderHud(graphics: GuiGraphicsExtractor) {
         if (mc.options.hideGui) return
-        KamiImgui.frame(matrixStack) {
+        if (mc.gui.screen() is KamiGuiScreen) return
+        KamiImgui.frame(graphics) {
             if (!EnabledWidgets.hideAll) {
                 PinnableWidget.Companion::drawFadedBackground.tempSet(false) {
                     EnabledWidgets.widgets.removeAll { widget ->

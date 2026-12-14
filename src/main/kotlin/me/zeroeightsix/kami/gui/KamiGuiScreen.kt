@@ -12,7 +12,7 @@ import me.zeroeightsix.kami.gui.wizard.Wizard
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.text
 import net.minecraft.client.gui.screens.Screen
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
 class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null, "Kami GUI")) {
     companion object {
         private val colourIndices = (0 until ImGuiCol.COUNT).toList()
@@ -57,25 +57,24 @@ class KamiGuiScreen(private var parent: Screen? = null) : ImGuiScreen(text(null,
         }
     }
 
-    override fun render(matrices: PoseStack?, mouseX: Int, mouseY: Int, delta: Float) {
-        super.runTick(matrices, mouseX, mouseY, delta)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+        super.extractRenderState(graphics, mouseX, mouseY, a)
 
-        if (parent != null) {
-            // If we have a screen to return to, draw the background.
-            // Usually parent will be nonnull if the GUI was opened from e.g. the title menu, so it would have no
-            // background if this render doesn't happen.
-            this.renderBackground(matrices)
-        }
-        super.runTick(matrices, mouseX, mouseY, delta)
-
-        KamiImgui.frame(matrices!!) {
+        KamiImgui.frame(graphics) {
             if (Wizard()) return@frame
 
             renderGui()
         }
     }
 
+    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+        // If we have a screen to return to, draw the background.
+        // Usually parent will be nonnull if the GUI was opened from e.g. the title menu, so it would have no
+        // background if this render doesn't happen.
+        if (parent != null) super.extractBackground(graphics, mouseX, mouseY, a)
+    }
+
     override fun onClose() {
-        mc.openScreen(this.parent)
+        mc.gui.setScreen(this.parent)
     }
 }
