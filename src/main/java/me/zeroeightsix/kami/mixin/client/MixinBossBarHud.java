@@ -38,7 +38,7 @@ public class MixinBossBarHud {
         return event.getText();
     }
 
-    @ModifyConstant(method = "extractRenderState", constant = @Constant(intValue = 19))
+    @ModifyConstant(method = "extractRenderState", constant = @Constant(intValue = 10))
     public int modifySpacingConstant(int j) {
         RenderBossBarEvent.Spacing spacing = new RenderBossBarEvent.Spacing(j);
         KamiMod.EVENT_BUS.post(spacing);
