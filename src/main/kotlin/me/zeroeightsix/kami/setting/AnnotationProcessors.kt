@@ -59,7 +59,7 @@ private inline fun <reified T : HasId> createType(suppliers: KProperty0<Map<Iden
     return ConfigTypes.STRING.derive(
         T::class.java,
         {
-            suppliers()[Identifier(it)]
+            suppliers()[Identifier.parse(it)]
         },
         {
             it!!.id.toString()
@@ -69,12 +69,12 @@ private inline fun <reified T : HasId> createType(suppliers: KProperty0<Map<Iden
 
 object ConstantVisibilityAnnotationProcessor : LeafAnnotationProcessor<SettingVisibility.Constant> {
     private val alwaysTrue: SettingVisibilitySupplier = object : SettingVisibilitySupplier {
-        override val id: Identifier = Identifier("kami", "visibility_true")
+        override val id: Identifier = Identifier.fromNamespaceAndPath("kami", "visibility_true")
         override fun isVisible() = true
     }
 
     private val alwaysFalse: SettingVisibilitySupplier = object : SettingVisibilitySupplier {
-        override val id: Identifier = Identifier("kami", "visibility_false")
+        override val id: Identifier = Identifier.fromNamespaceAndPath("kami", "visibility_false")
         override fun isVisible() = false
     }
 
@@ -108,7 +108,7 @@ object MethodVisibilityAnnotationProcessor : LeafAnnotationProcessor<SettingVisi
     ) {
         val method = field!!.declaringClass.getDeclaredMethod(annotation!!.value)
         val supplier = object : SettingVisibilitySupplier {
-            override val id: Identifier = Identifier("kami", "visibility_method_${method.hashCode()}")
+            override val id: Identifier = Identifier.fromNamespaceAndPath("kami", "visibility_method_${method.hashCode()}")
             override fun isVisible(): Boolean = method.invoke(pojo) as Boolean
         }
         SettingVisibilitySupplier.suppliers[supplier.id] = supplier
@@ -143,7 +143,7 @@ private fun addRunner(
 ) {
     val method = field!!.declaringClass.getDeclaredMethod(runner())
     val runner = object : SettingImExtraRunner {
-        override val id: Identifier = Identifier("kami", "im_extra_${age}_${method.hashCode()}")
+        override val id: Identifier = Identifier.fromNamespaceAndPath("kami", "im_extra_${age}_${method.hashCode()}")
         override fun run() = method.invoke(pojo).let { Unit }
     }
     SettingImExtraRunner.suppliers[runner.id] = runner

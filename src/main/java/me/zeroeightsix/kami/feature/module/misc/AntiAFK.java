@@ -29,12 +29,12 @@ public class AntiAFK extends Module {
         LocalPlayer player = event.getPlayer();
 
         if (player.tickCount % 40 == 0 && swing)
-            Objects.requireNonNull(mc.getConnection()).getConnection().send(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND));
+            Objects.requireNonNull(mc.getConnection()).getConnection().send(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, 0, player.getYRot(), player.getXRot()));
         if (player.tickCount % 15 == 0 && turn)
-            player.yaw = random.nextFloat() * 360f - 180f;
+            player.setYRot(random.nextFloat() * 360f - 180f);
 
         if (!(swing || turn) && player.tickCount % 80 == 0) {
-            player.jump();
+            player.jumpFromGround();
         }
     });
 

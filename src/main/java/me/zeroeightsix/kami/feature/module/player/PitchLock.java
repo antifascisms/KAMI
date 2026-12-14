@@ -24,13 +24,13 @@ public class PitchLock extends Module {
         if (slice == 0) return;
         if (auto) {
             int angle = 360 / slice;
-            float pitch = player.pitch;
+            float pitch = player.getXRot();
             pitch = Math.round(pitch / angle) * angle;
-            player.pitch = pitch;
+            player.setXRot(pitch);
             Entity vehicle = player.getVehicle();
-            if (player.isPassenger() && vehicle != null) vehicle.pitch = pitch;
+            if (player.isPassenger() && vehicle != null) vehicle.setXRot(pitch);
         } else {
-            player.pitch = Mth.clamp(pitch - 180, -180, 180);
+            player.setXRot(Mth.clamp(pitch - 180, -180, 180));
         }
     });
 

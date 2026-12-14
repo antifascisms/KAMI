@@ -102,10 +102,10 @@ object Notebot : Module() {
         for (x in -4..4) {
             for (y in -4..4) {
                 for (z in -4..4) {
-                    val pos = player.position()?.plus(Vec3(x.toDouble(), y.toDouble(), z.toDouble())) ?: break
-                    if (player.world.getBlockState(BlockPos(pos))?.block == Blocks.NOTE_BLOCK) {
-                        val noteBlock = player.world.getBlockState(BlockPos(pos))
-                        instrumentMap.add(noteBlock.get(INSTRUMENT), noteBlock.get(NOTE), BlockPos(pos))
+                    val pos = BlockPos.containing(player.position().plus(Vec3(x.toDouble(), y.toDouble(), z.toDouble())))
+                    val noteBlock = player.level().getBlockState(pos)
+                    if (noteBlock.block == Blocks.NOTE_BLOCK) {
+                        instrumentMap.add(noteBlock.getValue(INSTRUMENT), noteBlock.getValue(NOTE), pos)
                     }
                 }
             }
@@ -191,19 +191,18 @@ object Notebot : Module() {
         val songbarLength = 32
         val elapsedSection = if (duration < 1) songbarLength - 1 else elapsed.toInt() / (duration.toInt() / songbarLength).coerceAtLeast(1)
         val unplayedSection = (songbarLength - (elapsedSection + 1)).coerceAtLeast(0)
-        player.sendMessage(
+        player.sendOverlayMessage(
             text {
                 +"$songName: ${elapsed / 1000}s "
                 +("-" * elapsedSection)(ChatFormatting.RED)
                 +"o"(ChatFormatting.WHITE)
                 +("-" * unplayedSection)(ChatFormatting.WHITE)
                 +" ${duration / 1000}s"
-            },
-            true
+            }
         )
     }
 
     private fun displayActionbar(player: LocalPlayer, t: String) {
-        player.displayClientMessage(text { +t }, true)
+        player.sendOverlayMessage(text { +t })
     }
 }

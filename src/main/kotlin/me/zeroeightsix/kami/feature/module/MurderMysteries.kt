@@ -72,7 +72,7 @@ object MurderMysteries : Module() {
     val worldListener = Listener<TickEvent.InGame>({
         val player = it.player
         if ((lastUpdate + (updateEvery * 1000f).toLong() <= System.currentTimeMillis()))
-            mc.level?.players?.forEach { otherPlayer ->
+            mc.level?.players()?.forEach { otherPlayer ->
                 // Make sure the player is not being told that they are the murderer
                 if (otherPlayer == player) return@forEach
 

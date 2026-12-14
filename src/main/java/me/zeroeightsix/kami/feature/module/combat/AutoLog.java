@@ -8,7 +8,6 @@ import me.zeroeightsix.kami.event.TickEvent;
 import me.zeroeightsix.kami.feature.module.AutoReconnect;
 import me.zeroeightsix.kami.feature.module.Module;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.network.chat.Component;
 
 import java.util.Objects;
@@ -43,7 +42,7 @@ public class AutoLog extends Module {
         if (shouldLog) {
             shouldLog = false;
             if (System.currentTimeMillis() - lastLog < 2000) return;
-            Objects.requireNonNull(Minecraft.getInstance().getConnection()).onDisconnect(new ClientboundDisconnectPacket(Component.literal("AutoLogged")));
+            Objects.requireNonNull(Minecraft.getInstance().getConnection()).getConnection().disconnect(Component.literal("AutoLogged"));
         }
     });
 

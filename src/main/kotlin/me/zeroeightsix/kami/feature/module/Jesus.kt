@@ -55,7 +55,7 @@ object Jesus : Module() {
                         ) &&
                     isAboveBlock(mc.player, event.pos)
                 ) {
-                    val axisAlignedBB = WATER_WALK_AA.offset(event.pos)
+                    val axisAlignedBB = WATER_WALK_AA.move(event.pos)
                     if (event.entityBox.intersects(axisAlignedBB)) event.collidingBoxes.add(axisAlignedBB)
                     event.cancel()
                 }

@@ -47,7 +47,8 @@ object BaritoneIntegration {
             name to {
                 withItemWidth(120) {
                     configType.settingInterface?.displayImGui(name, setting.value)?.let {
-                        setting.value = it
+                        @Suppress("UNCHECKED_CAST")
+                        (setting as baritone.api.Settings.Setting<Any>).value = it
                     }
                 }
             }

@@ -1,6 +1,5 @@
 package me.zeroeightsix.kami.gui.widgets
 
-import com.mojang.blaze3d.systems.RenderSystem
 import imgui.ImGui
 import me.zeroeightsix.kami.gui.ImguiDSL.wrapSingleFloatArray
 import me.zeroeightsix.kami.gui.KamiGuiScreen
@@ -8,9 +7,7 @@ import me.zeroeightsix.kami.gui.KamiHud
 import me.zeroeightsix.kami.gui.KamiImgui
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.setting.GenerateType
-import com.mojang.blaze3d.vertex.PoseStack
-import org.joml.Vector3f
-import net.minecraft.world.entity.LivingEntity
+import net.minecraft.client.gui.screens.inventory.InventoryScreen
 @GenerateType
 class PlayerPinnableWidget(
     name: String,
@@ -28,7 +25,7 @@ class PlayerPinnableWidget(
     override fun preWindow() {
         val scale = KamiHud.getScale()
         height = size * (
-            mc.player?.height
+            mc.player?.bbHeight
                 ?: 1
             ).toFloat() * scale * 1.1f // Extra margin because the player doesn't always fit inside
         ImGui.setNextWindowSize(size * scale, height)
@@ -40,18 +37,22 @@ class PlayerPinnableWidget(
         if (!guiOpen) {
             val posX = ImGui.getWindowPosX() + (ImGui.getWindowWidth() * 0.5f)
             val posY = ImGui.getWindowPosY() + ImGui.getWindowHeight()
-            KamiImgui.postDraw {
+            val windowWidth = ImGui.getWindowWidth()
+            val windowHeight = ImGui.getWindowHeight()
+            KamiImgui.postDraw { graphics ->
                 val player = mc.player ?: return@postDraw
                 val scale = KamiHud.getScale()
-                this.drawEntity(
-                    posX / scale,
-                    posY / scale,
-                    if (player.isFallFlying) {
-                        player.height.toDouble() / 2.0
-                    } else 0.0,
-                    this.size,
-                    player,
-                    mc.deltaTracker.getGameTimeDeltaPartialTick(false)
+                val halfWidth = windowWidth / scale / 2f
+                val x0 = (posX / scale - halfWidth).toInt()
+                val x1 = (posX / scale + halfWidth).toInt()
+                val y1 = (posY / scale).toInt()
+                val y0 = (y1 - windowHeight / scale).toInt()
+                // Mouse at the centre so the player faces straight ahead
+                InventoryScreen.extractEntityInInventoryFollowsMouse(
+                    graphics, x0, y0, x1, y1, this.size.toInt(),
+                    if (player.isFallFlying) -player.bbHeight / 2f else 0f,
+                    (x0 + x1) / 2f, (y0 + y1) / 2f,
+                    player
                 )
             }
         } else {
@@ -70,42 +71,5 @@ class PlayerPinnableWidget(
                 size = tempSize
             }
         }
-    }
-
-    private fun drawEntity(
-        x: Float,
-        y: Float,
-        offsetY: Double = 0.0,
-        scale: Float,
-        livingEntity: LivingEntity,
-        tickDelta: Float
-    ) {
-        RenderSystem.pushMatrix()
-        RenderSystem.translatef(x, y, 1050.0f)
-        RenderSystem.scalef(1.0f, 1.0f, -1.0f)
-        val matrixStack = PoseStack()
-        matrixStack.translate(0.0, 0.0, 1000.0)
-        matrixStack.scale(scale, scale, scale)
-        val quaternion = Vector3f.ZP.rotationDegrees(180.0f)
-        matrixStack.multiply(quaternion)
-        val entityRenderDispatcher = mc.entityRenderDispatcher
-        entityRenderDispatcher.setRenderShadows(false)
-        val immediate = mc.renderBuffers().entityVertexConsumers
-        RenderSystem.runAsFancy {
-            entityRenderDispatcher.runTick(
-                livingEntity,
-                0.0,
-                offsetY,
-                0.0,
-                0.0f,
-                tickDelta,
-                matrixStack,
-                immediate,
-                15728880
-            )
-        }
-        immediate.draw()
-        entityRenderDispatcher.setRenderShadows(true)
-        RenderSystem.popMatrix()
     }
 }

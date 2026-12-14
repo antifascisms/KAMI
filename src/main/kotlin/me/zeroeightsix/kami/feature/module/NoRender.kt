@@ -5,10 +5,11 @@ import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PacketEvent
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
-import net.minecraft.network.protocol.game.ClientboundAddExperienceOrbPacket
 import net.minecraft.network.protocol.game.ClientboundExplodePacket
 import net.minecraft.network.protocol.game.ClientboundLightUpdatePacket
-import net.minecraft.network.protocol.game.ClientboundAddMobPacket
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.MobCategory
 @Module.Info(
     name = "NoRender",
     category = Module.Category.RENDER,
@@ -40,9 +41,9 @@ object NoRender : Module() {
     private val receiveListener = Listener({ event: PacketEvent.Receive ->
         val packet = event.packet
         when {
-            packet is ClientboundAddMobPacket && mobs -> event.cancel()
-            packet is ClientboundAddEntityPacket && objects -> event.cancel()
-            packet is ClientboundAddExperienceOrbPacket && experienceOrbs -> event.cancel()
+            packet is ClientboundAddEntityPacket && packet.type == EntityTypes.EXPERIENCE_ORB -> if (experienceOrbs) event.cancel()
+            packet is ClientboundAddEntityPacket && packet.type.category != MobCategory.MISC -> if (mobs) event.cancel()
+            packet is ClientboundAddEntityPacket && packet.type != EntityTypes.PLAYER -> if (objects) event.cancel()
             packet is ClientboundExplodePacket && explosions -> event.cancel()
             packet is ClientboundLightUpdatePacket && skyLightUpdates -> event.cancel()
         }

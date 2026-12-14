@@ -13,7 +13,7 @@ import me.zeroeightsix.kami.forEachRemainingIndexed
 import me.zeroeightsix.kami.gui.ImguiDSL.PAYLOAD_TYPE_COLOR_4F
 import me.zeroeightsix.kami.gui.ImguiDSL.button
 import me.zeroeightsix.kami.gui.ImguiDSL.checkbox
-import me.zeroeightsix.kami.gui.ImguiDSL.colors
+import me.zeroeightsix.kami.gui.ImguiDSL.colorArrays
 import me.zeroeightsix.kami.gui.ImguiDSL.combo
 import me.zeroeightsix.kami.gui.ImguiDSL.dragDropTarget
 import me.zeroeightsix.kami.gui.ImguiDSL.imgui
@@ -45,7 +45,7 @@ class CompiledText(
 
                 highlight.conditionalWrap(
                     {
-                        val color = ImGui.getStyle().colors[ImGuiCol.Text]
+                        val color = ImGui.getStyle().colorArrays[ImGuiCol.Text]
                         ImGui.pushStyleColor(
                             ImGuiCol.Text,
                             color[0] / 1.2f,
@@ -62,7 +62,7 @@ class CompiledText(
 
                         // Set colour if colour dropped on this button
                         dragDropTarget {
-                            ImGui.acceptDragDropPayload(PAYLOAD_TYPE_COLOR_4F)?.let {
+                            ImGui.acceptDragDropPayload<FloatArray?>(PAYLOAD_TYPE_COLOR_4F)?.let {
                                 part.colour =
                                     Colour(it[0].toFloat(), it[1].toFloat(), it[2].toFloat(), it[3].toFloat())
                             }
@@ -95,7 +95,7 @@ class CompiledText(
                 )
             }
 
-            val color = ImGui.getStyle().colors[ImGuiCol.Button]
+            val color = ImGui.getStyle().colorArrays[ImGuiCol.Button]
             withStyleColour(ImGuiCol.Button, color[0] * 0.7f, color[1] * 0.7f, color[2] * 0.7f, color[3] * 0.7f) {
                 button("+###plus-button-$id") {
                     ImGui.openPopup("plus-popup-$id")
@@ -369,7 +369,7 @@ class CompiledText(
             when (val variable = variable) {
                 is NumericalVariable -> {
                     wrapSingleIntArray(::editDigits) {
-                        if (ImGui.dragInt("Digits", it, 0.1f, 0f, 8f)) {
+                        if (ImGui.dragInt("Digits", it, 0.1f, 0, 8)) {
                             variable.digits = it[0]
                         }
                     }

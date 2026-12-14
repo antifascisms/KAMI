@@ -84,7 +84,7 @@ object KamiFiberSerialization {
     @Throws(ValueDeserializationException::class)
     private fun <T, A> deserializeValue(leaf: ConfigLeaf<T>, elem: A, ctx: ValueSerializer<A, *>) {
         try {
-            leaf.value = leaf.configType.deserializeValue(elem, ctx)
+            leaf.value = leaf.configType.deserializeValue(elem, ctx)!!
         } catch (e: Exception) {
             e.printStackTrace()
         }

@@ -9,11 +9,11 @@ import me.zeroeightsix.kami.feature.module.Module;
 import me.zeroeightsix.kami.util.Texts;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
-import net.minecraft.network.protocol.game.ClientboundAddPlayerPacket;
 import net.minecraft.ChatFormatting;
 
 import java.util.ArrayDeque;
@@ -41,7 +41,7 @@ public class Blink extends Module {
     @EventHandler
     public Listener<PacketEvent.Send> listener = new Listener<>(event -> {
         // We don't want to withhold login packets if a player logs out with blink enabled
-        if (event.getPacket() instanceof ServerboundMovePlayerPacket || (withholdAllPackets && mc.level != null && !(event.getPacket() instanceof ClientboundRespawnPacket) && !(event.getPacket() instanceof ClientboundAddPlayerPacket))) {
+        if (event.getPacket() instanceof ServerboundMovePlayerPacket || (withholdAllPackets && mc.level != null && !(event.getPacket() instanceof ClientboundRespawnPacket))) {
             event.cancel();
             packets.add(event.getPacket());
 
@@ -51,11 +51,10 @@ public class Blink extends Module {
             if (packets.size() > maxPacketAmount) packetColor = ChatFormatting.RED;
 
             // Shows up above hotbar
-            mc.player.sendMessage(Texts.f(ChatFormatting.WHITE, Texts.append(
+            mc.player.sendOverlayMessage(Texts.f(ChatFormatting.WHITE, Texts.append(
                     Texts.lit("Packets "),
                     Texts.flit(packetColor, Integer.toString(packets.size())),
-                    Texts.flit(ChatFormatting.WHITE, "/"+(isCancelable?Integer.toString(maxPacketAmount):"∞")))),
-                    true);
+                    Texts.flit(ChatFormatting.WHITE, "/"+(isCancelable?Integer.toString(maxPacketAmount):"∞")))));
         }
     });
 
@@ -73,10 +72,11 @@ public class Blink extends Module {
     public void onEnable() {
         if (mc.player != null) {
             assert mc.level != null;
-            clonedPlayer = new RemotePlayer(mc.level, mc.getUser().getLocalGameProfile()); // Create Fake Player
-            clonedPlayer.restoreFrom(mc.player);
+            clonedPlayer = new RemotePlayer(mc.level, mc.getGameProfile()); // Create Fake Player
+            clonedPlayer.copyPosition(mc.player);
             clonedPlayer.yHeadRot = mc.player.yHeadRot;
-            mc.level.addEntity(FAKE_PLAYER_ID, clonedPlayer); //There is likely not going to be an entity with this id
+            clonedPlayer.setId(FAKE_PLAYER_ID);
+            mc.level.addEntity(clonedPlayer); //There is likely not going to be an entity with this id
         }
     }
 
@@ -96,7 +96,7 @@ public class Blink extends Module {
 
         Player localPlayer = mc.player;
         if (localPlayer != null && mc.level != null) {
-            mc.level.removeEntity(FAKE_PLAYER_ID); // Remove fake blink Player
+            mc.level.removeEntity(FAKE_PLAYER_ID, Entity.RemovalReason.DISCARDED); // Remove fake blink Player
             clonedPlayer = null;
         }
     }

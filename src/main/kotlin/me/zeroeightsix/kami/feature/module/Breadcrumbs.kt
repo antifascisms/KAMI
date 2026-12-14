@@ -2,26 +2,18 @@
 
 package me.zeroeightsix.kami.feature.module
 
-import com.mojang.blaze3d.systems.RenderSystem
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Listener
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zeroeightsix.kami.Colour
 import me.zeroeightsix.kami.event.RenderEvent
 import me.zeroeightsix.kami.event.TickEvent
-import me.zeroeightsix.kami.matrix
 import me.zeroeightsix.kami.setting.SettingVisibility
-import me.zeroeightsix.kami.vertex
-import com.mojang.blaze3d.vertex.VertexBuffer
-import com.mojang.blaze3d.vertex.BufferBuilder
-import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import net.minecraft.gizmos.Gizmos
 import net.minecraft.world.phys.Vec3
-import org.lwjgl.opengl.GL11
 import me.zero.alpine.listener.Listener as AlpineListener
 import java.lang.Boolean as JavaBoolean
 
-@Suppress("DEPRECATION")
 @Module.Info(
     name = "Breadcrumbs",
     description = "Show a trail of where the player has been",
@@ -45,16 +37,13 @@ object Breadcrumbs : Module() {
     @Setting(comment = "The minimal distance between points")
     var fineness: @Setting.Constrain.Range(min = 0.1, max = 10.0, step = 0.1) Double = 0.1
 
-    private val drawMode: Int
-        get() = if (dashedLine) GL11.GL_LINES else GL11.GL_LINE_STRIP
+    @Setting(comment = "Maximum number of points kept; the oldest are dropped first")
+    var maxPoints: @Setting.Constrain.Range(min = 100.0, max = 50000.0, step = 100.0) Int = 10000
 
     @Suppress("unused")
     fun showTrackDisabled() = !clearOnDisable
 
-    private const val BUFFER_SIZE = 300
-
-    private val positions = mutableListOf<Vec3>()
-    private val buffers = mutableListOf<VertexBuffer>()
+    private val positions = ArrayDeque<Vec3>()
 
     @Listener("TrackWhenDisabled")
     fun onTrackWhenDisabledChanged(old: JavaBoolean?, new: JavaBoolean?) {
@@ -62,81 +51,27 @@ object Breadcrumbs : Module() {
     }
 
     override fun onDisable() {
-        if (clearOnDisable) {
-            buffers.forEach {
-                it.close()
-            }
-            buffers.clear()
-            positions.clear()
-        }
-    }
-
-    private fun nextPositions() {
-        // We preserve the last vertex in the positions list to connect the previous buffer.
-        val last = positions.lastOrNull()
-        positions.clear()
-        last?.let {
-            positions.add(it)
-        }
+        if (clearOnDisable) positions.clear()
     }
 
     @EventHandler
     val tickListener = AlpineListener({ event: TickEvent.InGame ->
         val pos = event.player.position()
         if (positions.lastOrNull()?.distanceToSqr(pos)?.let { it < fineness * fineness } == true) return@AlpineListener
-        positions.add(pos)
+        positions.addLast(pos)
+        while (positions.size > maxPoints) positions.removeFirst()
     })
 
     @EventHandler
-    val renderListener = AlpineListener({ event: RenderEvent.World ->
-        if (!enabled) return@AlpineListener
-
-        val tessellator = Tesselator.getInstance()
-        val builder: BufferBuilder = tessellator.buffer
-
-        RenderSystem.color4f(colour.r, colour.g, colour.b, colour.a)
-
-        event.matrixStack.matrix {
-            val camera = mc.gameRenderer.camera.pos
-            event.matrixStack.translate(-camera.x, -camera.y, -camera.z)
-
-            if (positions.size >= BUFFER_SIZE) {
-                @Suppress("NAME_SHADOWING")
-                val builder = BufferBuilder(positions.size)
-                val buffer = VertexBuffer(DefaultVertexFormat.POSITION)
-                drawLines(builder)
-                builder.end()
-                buffer.upload(builder)
-
-                buffers.add(buffer)
-                nextPositions()
-            } else {
-                // deprecated push/pop because tesselator/bufferbuilder don't support translations, so we get the camera translation from this
-                // not necessary for the VBO drawing as it does support taking the model (but currently does the same as below)
-                RenderSystem.pushMatrix()
-                RenderSystem.loadIdentity()
-                RenderSystem.multMatrix(event.matrixStack.last().modelName)
-
-                drawLines(builder)
-                tessellator.draw()
-
-                RenderSystem.popMatrix()
-            }
-
-            buffers.forEach { buffer ->
-                buffer.bind()
-                DefaultVertexFormat.POSITION.startDrawing(0L)
-                buffer.draw(event.matrixStack.last().modelName, drawMode)
-                VertexBuffer.unbind()
-                DefaultVertexFormat.POSITION.endDrawing()
-            }
+    val renderListener = AlpineListener({ _: RenderEvent.World ->
+        if (!enabled || positions.size < 2) return@AlpineListener
+        val argb = colour.asARGB()
+        // Dashed lines only draw every other segment
+        val step = if (dashedLine) 2 else 1
+        var i = 0
+        while (i + 1 < positions.size) {
+            Gizmos.line(positions[i], positions[i + 1], argb)
+            i += step
         }
     })
-
-    private fun drawLines(bufferBuilder: BufferBuilder) {
-        bufferBuilder.begin(drawMode, DefaultVertexFormat.POSITION)
-        positions.forEach {
-            bufferBuilder.vertex(it).next()
-        }
-    }
 }

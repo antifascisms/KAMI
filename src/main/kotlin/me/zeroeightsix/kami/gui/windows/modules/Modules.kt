@@ -1,7 +1,7 @@
 package me.zeroeightsix.kami.gui.windows.modules
 
 import imgui.ImGui
-import imgui.ImGui.acceptDragDropPayloadObject
+import imgui.ImGui.acceptDragDropPayload
 import imgui.ImGui.collapsingHeader
 import imgui.ImGui.isItemClicked
 import imgui.ImGui.openPopupOnItemClick
@@ -244,7 +244,7 @@ private fun showModuleSettings(module: Module) {
 
         type.settingInterface?.displayImGui(this.name, value)?.let {
             @Suppress("NULLABLE_TYPE_PARAMETER_AGAINST_NOT_NULL_TYPE_PARAMETER")
-            this.value = type.toSerializedType(it)
+            this.value = type.toSerializedType(it)!!
         }
 
         getAttributeValue(FiberId("kami", "im_extra_runner_post"), runnerType).kotlin?.run()

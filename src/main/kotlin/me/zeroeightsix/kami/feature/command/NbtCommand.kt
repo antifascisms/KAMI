@@ -27,7 +27,14 @@ import me.zeroeightsix.kami.gui.ImguiDSL.withStyleColour
 import me.zeroeightsix.kami.gui.KamiImgui
 import me.zeroeightsix.kami.mc
 import me.zeroeightsix.kami.util.text
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.core.HolderLookup
+import net.minecraft.nbt.NbtOps
+import net.minecraft.util.ProblemReporter
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.storage.TagValueOutput
+import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.nbt.CollectionTag
 import net.minecraft.nbt.NumericTag
@@ -64,12 +71,12 @@ object NbtCommand : Command() {
                     val target = mc.hitResult
                     val tag = when (target?.type) {
                         HitResult.Type.BLOCK -> {
-                            val entity = mc.level?.getBlockEntity(BlockPos(target.position()))
+                            val entity = mc.level?.getBlockEntity((target as BlockHitResult).blockPos)
                             if (entity == null) {
                                 throw FAILED_EXCEPTION.create("This Block is not a BlockEntity!")
-                            } else entity.toTag(CompoundTag())
+                            } else entity.saveWithFullMetadata(registries())
                         }
-                        HitResult.Type.ENTITY -> mc.crosshairPickEntity?.toTag(CompoundTag())
+                        HitResult.Type.ENTITY -> mc.crosshairPickEntity?.let(::saveEntity)
                         else -> {
                             throw FAILED_EXCEPTION.create("No Target found!")
                         }
@@ -82,7 +89,7 @@ object NbtCommand : Command() {
 
             literal("self") {
                 does {
-                    open(mc.player?.toTag(CompoundTag()) ?: return@does 1)
+                    open(mc.player?.let(::saveEntity) ?: return@does 1)
                     0
                 }
             }
@@ -93,14 +100,23 @@ object NbtCommand : Command() {
                     if (stack?.isEmpty == true) {
                         throw FAILED_EXCEPTION.create("You must hold an item!")
                     } else {
-                        val tag = stack?.tag
-                            ?: run { throw FAILED_EXCEPTION.create("The item you are holding has no NBT!") }
+                        val tag = ItemStack.CODEC.encodeStart(registries().createSerializationContext(NbtOps.INSTANCE), stack)
+                            .result().orElse(null)
+                            ?: run { throw FAILED_EXCEPTION.create("The item you are holding could not be serialised!") }
                         open(tag)
                     }
                     0
                 }
             }
         }
+    }
+
+    private fun registries(): HolderLookup.Provider = mc.level!!.registryAccess()
+
+    private fun saveEntity(entity: Entity): CompoundTag {
+        val output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries())
+        entity.saveWithoutId(output)
+        return output.buildResult()
     }
 
     private fun open(tag: Tag) {
@@ -113,10 +129,10 @@ class NbtScreen(
     var tag: Tag,
     private val defaultColor: Int = 0xFFFFFFFF.toInt()
 ) : ImGuiScreen(text(null, "Kami NBT")) {
-    override fun render(matrices: PoseStack, mouseX: Int, mouseY: Int, delta: Float) {
-        super.runTick(matrices, mouseX, mouseY, delta)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+        super.extractRenderState(graphics, mouseX, mouseY, a)
 
-        KamiImgui.frame(matrices) {
+        KamiImgui.frame(graphics) {
             this()
         }
     }
@@ -144,30 +160,30 @@ class NbtScreen(
         if (treeNodeEx("$tagName##$curApp", ImGuiTreeNodeFlags.NoTreePushOnOpen)) {
             nextColumn()
             nextColumn()
-            treePush()
+            treePush("##")
             when (tag) {
                 is CompoundTag -> {
-                    for (key in tag.allKeys)
+                    for (key in tag.keySet())
                         tag[key]?.let {
                             if (tagIsDeep(it))
                                 showTree(key, it, ++curApp)
                             else
                                 withStyleColour(ImGuiCol.Text, tagColor(it)) {
-                                    nbtLabelText(key, it.asString())
+                                    nbtLabelText(key, it.toString())
                                 }
                         }
                 }
-                is CollectionTag<*> -> {
+                is CollectionTag -> {
                     for (t in tag)
                         if (tagIsDeep(t))
                             showTree("[array entry]", t, ++curApp)
                         else
                             withStyleColour(ImGuiCol.Text, tagColor(t)) {
-                                nbtLabelText("[array entry]", t.asString())
+                                nbtLabelText("[array entry]", t.toString())
                             }
                 }
                 else -> {
-                    textColored(tagColor(tag), tag.asString())
+                    textColored(tagColor(tag), tag.toString())
                     separator()
                 }
             }
@@ -180,14 +196,14 @@ class NbtScreen(
     private fun tagIsDeep(tag: Tag): Boolean {
         val test = { t: Tag -> t is CompoundTag || t is ListTag }
         return when (tag) {
-            is CompoundTag -> tag.allKeys.size() > 1 || tag.allKeys.map { tag[it]!! }.any(test)
-            is CollectionTag<*> -> tag.size() > 1 || tag.any(test)
+            is CompoundTag -> tag.size() > 1 || tag.keySet().map { tag[it]!! }.any(test)
+            is CollectionTag -> tag.size() > 1 || tag.any(test)
             else -> false
         }
     }
 
     private fun copyTagToClipboard(tag: Tag) {
-        mc.keyboardHandler.clipboard = tag.asString()
+        mc.keyboardHandler.clipboard = tag.toString()
     }
 
     private fun tagColor(tag: Tag) = when (tag) {

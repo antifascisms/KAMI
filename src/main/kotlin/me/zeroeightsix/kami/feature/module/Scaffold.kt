@@ -50,11 +50,11 @@ object Scaffold : Module() {
         val world = it.world
 
         val vec3d = player.getInterpolatedPos()
-        val blockPos: BlockPos = BlockPos(vec3d).below()
+        val blockPos: BlockPos = BlockPos.containing(vec3d).below()
         val belowBlockPos = blockPos.below()
 
         // check if block is already placed
-        if (!world.getBlockState(blockPos).material.isReplaceable) return@Listener
+        if (!world.getBlockState(blockPos).canBeReplaced()) return@Listener
 
         // search blocks in hotbar
         var newSlot = -1
@@ -83,7 +83,7 @@ object Scaffold : Module() {
 
             // don't use falling blocks if it'd fall
             if ((stack.item as BlockItem).block is FallingBlock) {
-                if (Wrapper.getWorld().getBlockState(belowBlockPos).material.isReplaceable) {
+                if (Wrapper.getWorld().getBlockState(belowBlockPos).canBeReplaced()) {
                     i++
                     continue
                 }
@@ -107,7 +107,7 @@ object Scaffold : Module() {
             getIrreplaceableNeighbour(world, blockPos).let {
                 if (it == null) {
                     for (side in Direction.values()) {
-                        return@let getIrreplaceableNeighbour(world, blockPos.offset(side)) ?: continue
+                        return@let getIrreplaceableNeighbour(world, blockPos.relative(side)) ?: continue
                     }
                 }
                 it
@@ -125,16 +125,15 @@ object Scaffold : Module() {
 //        faceVectorPacketInstant(hitVec) // TODO: some util that manages look packets. Now the player will rapidly look up and down which is silly
         mc.gameMode?.useItemOn(
             player,
-            world,
             InteractionHand.MAIN_HAND,
-            BlockHitResult(solid.asVec + 0.5 + side.normal.asVec3d / 2.0, side, solid, false)
+            BlockHitResult(solid.asVec + 0.5 + side.unitVec3i.asVec3d / 2.0, side, solid, false)
         )
         Wrapper.getPlayer().swingHand(InteractionHand.MAIN_HAND)
         mc.itemUseCooldown = 4
     }
 
     fun getState(pos: BlockPos?): BlockState {
-        return Wrapper.getWorld().getBlockState(pos)
+        return Wrapper.getWorld().getBlockState(pos!!)
     }
 
     fun getBlock(pos: BlockPos?): Block {

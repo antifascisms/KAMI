@@ -3,7 +3,6 @@ package me.zeroeightsix.kami.gui
 import imgui.ImGui
 import imgui.ImVec4
 import imgui.flag.ImGuiCol
-import imgui.ImVec4
 object Themes {
 
     enum class Variants(val applyStyle: (Boolean) -> Unit) {

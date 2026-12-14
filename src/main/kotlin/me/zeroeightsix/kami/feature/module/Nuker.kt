@@ -48,7 +48,7 @@ object Nuker : Module() {
 
     private val range
         get() =
-            if (usePlayerRange) mc.gameMode?.pickRange?.toDouble() ?: hitRange
+            if (usePlayerRange) mc.player?.blockInteractionRange() ?: hitRange
             else hitRange
 
     @Suppress("UNUSED")
@@ -72,7 +72,7 @@ object Nuker : Module() {
             if (progress == 0.0)
                 mine(block, true)
 
-            progress += state.calcBlockBreakingDelta(it.player, it.world, block)
+            progress += state.getDestroyProgress(it.player, it.world, block)
             if (progress >= 1.0) {
                 mine(block, false)
                 progress = 0.0
@@ -87,10 +87,10 @@ object Nuker : Module() {
         range: Double,
         onlyAbove: Boolean
     ): Stream<BlockPos> {
-        val topRight = BlockPos(player.position().add(singleVec(range)))
-        val bottomLeft = BlockPos(player.position().subtract(range, if (onlyAbove) 0.0 else range, range))
+        val topRight = BlockPos.containing(player.position().add(singleVec(range)))
+        val bottomLeft = BlockPos.containing(player.position().subtract(range, if (onlyAbove) 0.0 else range, range))
 
-        return BlockPos.stream(BoundingBox(bottomLeft, topRight))
+        return BlockPos.betweenClosedStream(bottomLeft, topRight).map { it.immutable() }
             .filter { validate(player, world, it, range) }
     }
 
@@ -120,14 +120,14 @@ object Nuker : Module() {
     }
 
     private fun canInstaMine(player: LocalPlayer, world: ClientLevel, block: BlockPos) =
-        player.isCreative || world.getBlockState(block).calcBlockBreakingDelta(player, world, block) >= 1
+        player.isCreative || world.getBlockState(block).getDestroyProgress(player, world, block) >= 1
 
     private fun validate(player: LocalPlayer, world: ClientLevel, block: BlockPos, range: Double): Boolean {
         val state = world.getBlockState(block)
 
         val throughBlockCheck =
             throughBlocks ||
-                world.raycast(
+                world.clip(
                     ClipContext(
                         Vec3(player.position().x, player.eyeY, player.position().z),
                         block.asVec3d.add(singleVec(0.5)),
@@ -141,10 +141,7 @@ object Nuker : Module() {
 
         return !state.isAir &&
             state.block !is LiquidBlock &&
-            block.closerThan(
-                player.position(),
-                range
-            ) &&
+            block.closerToCenterThan(player.position(), range) &&
             (player.isCreative || state.getDestroySpeed(world, block) >= 0)
     }
 }

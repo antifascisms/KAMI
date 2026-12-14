@@ -45,7 +45,8 @@ public class SkinFlicker extends Module {
         switch (mode) {
             case RANDOM:
                 if (player.tickCount % slowness != 0) return;
-                mc.options.toggleModelPart(PlayerModelPart.values()[r.nextInt(len)]);
+                PlayerModelPart part = PlayerModelPart.values()[r.nextInt(len)];
+                mc.options.setModelPart(part, !mc.options.isModelPartEnabled(part));
                 break;
             case VERTICAL:
             case HORIZONTAL:

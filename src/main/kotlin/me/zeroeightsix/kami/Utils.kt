@@ -192,6 +192,8 @@ data class Colour(val a: Float, val r: Float, val g: Float, val b: Float) {
 
     fun asFloatRGBA() = floatArrayOf(r, g, b, a)
 
+    fun withAlpha(alpha: Float) = copy(a = alpha)
+
     fun asARGB(): Int {
         val integers = asInts()
         return (integers[0] shl 24) or (integers[1] shl 16) or (integers[2] shl 8) or integers[3]
@@ -265,4 +267,19 @@ fun net.minecraft.world.item.ItemStack.enchantmentLevel(
 ): Int {
     val enchants = get(net.minecraft.core.component.DataComponents.ENCHANTMENTS) ?: return 0
     return enchants.entrySet().firstOrNull { it.key.`is`(key) }?.intValue ?: 0
+}
+
+/**
+ * Draws [text] at a fractional position, like the old `Font.draw`/`drawShadow`.
+ * Colours without alpha are treated as opaque, as the old font renderer did.
+ *
+ * @return the x coordinate right after the drawn text
+ */
+fun net.minecraft.client.gui.GuiGraphicsExtractor.drawText(text: String, x: Float, y: Float, colour: Int, shadow: Boolean): Float {
+    val argb = if (colour and -0x4000000 == 0) colour or -0x1000000 else colour
+    pose().pushMatrix()
+    pose().translate(x, y)
+    text(mc.font, text, 0, 0, argb, shadow)
+    pose().popMatrix()
+    return x + mc.font.width(text) + if (shadow) 1 else 0
 }

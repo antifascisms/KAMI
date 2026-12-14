@@ -1,7 +1,7 @@
 package me.zeroeightsix.kami.gui.windows.modules
 
 import imgui.ImGui
-import imgui.ImGui.acceptDragDropPayloadObject
+import imgui.ImGui.acceptDragDropPayload
 import imgui.ImGui.columns
 import imgui.ImGui.inputText
 import imgui.ImGui.nextColumn
@@ -9,7 +9,7 @@ import imgui.ImGui.openPopup
 import imgui.ImGui.sameLine
 import imgui.ImGui.selectable
 import imgui.ImGui.separator
-import imgui.ImGui.setDragDropPayloadObject
+import imgui.ImGui.setDragDropPayload
 import imgui.ImGui.setNextItemWidth
 import imgui.ImGui.text
 import imgui.ImGui.textDisabled
@@ -75,7 +75,7 @@ object ModuleWindowsEditor {
                         addWindowEditor(window)
                     }
                     dragDropTarget {
-                        acceptDragDropPayloadObject(KAMI_MODULE_PAYLOAD)?.let {
+                        acceptDragDropPayload<Any?>(KAMI_MODULE_PAYLOAD)?.let {
                             val payload = it as ModulePayload
                             payload.moveTo(window, payload.groupName ?: "Group ${window.groups.size + 1}")
                         }
@@ -84,7 +84,7 @@ object ModuleWindowsEditor {
                 }
                 child("new-window-child") {}
                 dragDropTarget {
-                    acceptDragDropPayloadObject(KAMI_MODULE_PAYLOAD)?.let {
+                    acceptDragDropPayload<Any?>(KAMI_MODULE_PAYLOAD)?.let {
                         val payload = it as ModulePayload
                         val window = Modules.ModuleWindow(payload.inventName())
                         windows.add(window)
@@ -115,7 +115,7 @@ object ModuleWindowsEditor {
                         selectable(module.name)
                         if (!rearrange) {
                             dragDropSource {
-                                setDragDropPayloadObject(
+                                setDragDropPayload(
                                     KAMI_MODULE_PAYLOAD,
                                     ModulePayload(mutableSetOf(module), window)
                                 )
@@ -137,14 +137,14 @@ object ModuleWindowsEditor {
                 },
                 always = {
                     dragDropSource {
-                        setDragDropPayloadObject(
+                        setDragDropPayload(
                             KAMI_MODULE_PAYLOAD,
                             ModulePayload(group.value.toMutableSet(), window, group.key)
                         )
                         text("Group: ${group.key}")
                     }
                     dragDropTarget {
-                        acceptDragDropPayloadObject(KAMI_MODULE_PAYLOAD)?.let {
+                        acceptDragDropPayload<Any?>(KAMI_MODULE_PAYLOAD)?.let {
                             val payload = it as ModulePayload
                             payload.moveTo(window, group.key)
                         }

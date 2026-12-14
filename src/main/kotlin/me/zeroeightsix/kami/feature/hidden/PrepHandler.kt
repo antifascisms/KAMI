@@ -1,6 +1,5 @@
 package me.zeroeightsix.kami.feature.hidden
 
-import com.mojang.blaze3d.platform.GlStateManager
 import java.awt.Color
 import me.zero.alpine.event.EventPriority
 import me.zero.alpine.listener.EventHandler
@@ -22,9 +21,7 @@ import me.zeroeightsix.kami.gui.windows.Settings.rainbowBrightness
 import me.zeroeightsix.kami.gui.windows.Settings.rainbowSaturation
 import me.zeroeightsix.kami.gui.windows.Settings.rainbowSpeed
 import me.zeroeightsix.kami.mc
-import me.zeroeightsix.kami.util.KamiTessellator
 import me.zeroeightsix.kami.util.Wrapper
-import org.lwjgl.opengl.GL11
 @FindFeature
 object PrepHandler : Feature, Listenable {
 
@@ -67,8 +64,8 @@ object PrepHandler : Feature, Listenable {
     var hudEventListener =
         Listener(
             EventHook<RenderGuiEvent> {
-                if (Wrapper.getMinecraft().gui.screen() !is ImGuiScreen && (Settings.hudWithDebug || !Wrapper.getMinecraft().options.renderDebug)) {
-                    renderHud(it.matrixStack)
+                if (Wrapper.getMinecraft().gui.screen() !is ImGuiScreen && (Settings.hudWithDebug || !Wrapper.getMinecraft().debugOverlay.showDebugScreen())) {
+                    renderHud(it.graphics)
                 }
             },
             EventPriority.HIGHEST
@@ -79,20 +76,6 @@ object PrepHandler : Feature, Listenable {
         Listener(
             EventHook<RenderEvent.World> {
                 net.minecraft.util.profiling.Profiler.get().push("kami")
-                net.minecraft.util.profiling.Profiler.get().push("setup")
-                GlStateManager.disableTexture()
-                GlStateManager.enableBlend()
-                GlStateManager.disableAlphaTest()
-                GlStateManager.blendFuncSeparate(
-                    GL11.GL_SRC_ALPHA,
-                    GL11.GL_ONE_MINUS_SRC_ALPHA,
-                    1,
-                    0
-                )
-                GlStateManager.shadeModel(GL11.GL_SMOOTH)
-                GlStateManager.disableDepthTest()
-                GlStateManager.lineWidth(1f)
-                net.minecraft.util.profiling.Profiler.get().popPose()
             },
             EventPriority.HIGHEST
         )
@@ -101,17 +84,7 @@ object PrepHandler : Feature, Listenable {
     var postWorldListener =
         Listener(
             EventHook<RenderEvent.World> {
-                net.minecraft.util.profiling.Profiler.get().push("release")
-                GlStateManager.lineWidth(1f)
-                GlStateManager.shadeModel(GL11.GL_FLAT)
-                GlStateManager.disableBlend()
-                GlStateManager.enableAlphaTest()
-                GlStateManager.enableTexture()
-                GlStateManager.enableDepthTest()
-                GlStateManager.enableCull()
-                KamiTessellator.releaseGL()
-                net.minecraft.util.profiling.Profiler.get().popPose()
-                net.minecraft.util.profiling.Profiler.get().popPose()
+                net.minecraft.util.profiling.Profiler.get().pop()
             },
             EventPriority.LOWEST
         )

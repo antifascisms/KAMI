@@ -2,7 +2,7 @@ package me.zeroeightsix.kami.setting
 
 import com.mojang.authlib.GameProfile
 import imgui.ImGui.colorEdit4
-import imgui.ImGui.dragScalar
+import me.zeroeightsix.kami.gui.ImguiDSL.dragScalar
 import imgui.ImGui.inputText
 import imgui.flag.ImGuiColorEditFlags
 import imgui.flag.ImGuiDataType
@@ -93,7 +93,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
     val identifierType = ConfigTypes.STRING.derive(
         Identifier::class.java,
         {
-            Identifier(it)
+            Identifier.parse(it)
         },
         {
             it.toString()
@@ -496,7 +496,7 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
                 if (it.isCtrl) s += "ctrl+"
                 if (it.isAlt) s += "alt+"
                 if (it.isShift) s += "shift+"
-                s += it.value.translationKey
+                s += it.code.translationKey
                 s
             }
         )
@@ -537,8 +537,8 @@ object KamiConfig : FiberController by FiberControllerImpl(Paths.get("kami"), Ja
     val friendsType =
         ConfigTypes.makeList(profileType)
 
-    private val bindMap = (InputConstants.Type.KEYSYM.getMap()).mapNotNull {
-        val name = it.value.translationKey.also { s ->
+    private val bindMap = (InputConstants.Type.KEYBOARD.getMap()).mapNotNull {
+        val name = it.value.name.also { s ->
             if (!s.startsWith("key.keyboard")) return@mapNotNull null
         }.removePrefix("key.keyboard.").replace('.', '-')
 

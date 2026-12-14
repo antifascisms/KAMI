@@ -25,7 +25,6 @@ import me.zero.alpine.event.EventPriority
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.KamiMod
 import me.zeroeightsix.kami.event.TickEvent
-import me.zeroeightsix.kami.gui.ImguiDSL.colors
 import me.zeroeightsix.kami.gui.ImguiDSL.combo
 import me.zeroeightsix.kami.gui.ImguiDSL.withId
 import me.zeroeightsix.kami.gui.ImguiDSL.withStyleColour
@@ -48,6 +47,7 @@ import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.resources.Identifier
 import net.minecraft.core.Registry
+import net.minecraft.core.registries.BuiltInRegistries
 val String.humanReadable
     get() = this.replace('_', ' ').lowercase().capitalize()
 
@@ -100,12 +100,12 @@ abstract class TargetSupplier<T, M, E, S : TargetSupplier.SpecificTarget<T>>(
     }
 }
 
-abstract class RegistrySpecificTarget<T, R>(
+abstract class RegistrySpecificTarget<T, R : Any>(
     _typeIdentifier: Identifier = noneIdentifier,
     private val registry: Registry<R>
 ) : TargetSupplier.SpecificTarget<T>() {
     companion object {
-        internal val noneIdentifier = Identifier("kami", "none")
+        internal val noneIdentifier = Identifier.fromNamespaceAndPath("kami", "none")
     }
 
     private val Identifier.pretty
@@ -124,11 +124,11 @@ abstract class RegistrySpecificTarget<T, R>(
     protected var registryEntry = fetchRegistryEntry()
         private set
 
-    private fun fetchRegistryEntry() = typeIdentifier.let { if (it == noneIdentifier) null else this.registry[it] }
+    private fun fetchRegistryEntry() = typeIdentifier.let { if (it == noneIdentifier) null else this.registry.getValue(it) }
 
     override fun imguiEdit() {
         if (wrapImString(::editStr, { inputText("##${hashCode()}", it) })) {
-            tryOrNull { Identifier(editStr) }?.let { id ->
+            tryOrNull { Identifier.parse(editStr) }?.let { id ->
                 registry.getOptional(id).kotlin?.let {
                     this.typeIdentifier = id
                 }
@@ -146,7 +146,7 @@ class EntitySupplier<M>(
     enumTargets, specificTargets
 ) {
     class SpecificEntity(identifier: Identifier = noneIdentifier) :
-        RegistrySpecificTarget<Entity, EntityType<*>>(identifier, Registry.ENTITY_TYPE) {
+        RegistrySpecificTarget<Entity, EntityType<*>>(identifier, BuiltInRegistries.ENTITY_TYPE) {
         override val targets
             get() = mc.level?.entitiesForRendering()?.filter(::belongs)
 
@@ -168,9 +168,9 @@ class BlockEntitySupplier<M>(
     enumTargets, specificTargets
 ) {
     class SpecificBlockEntity(identifier: Identifier = noneIdentifier) :
-        RegistrySpecificTarget<BlockEntity, BlockEntityType<*>>(identifier, Registry.BLOCK_ENTITY_TYPE) {
+        RegistrySpecificTarget<BlockEntity, BlockEntityType<*>>(identifier, BuiltInRegistries.BLOCK_ENTITY_TYPE) {
         override val targets
-            get() = mc.level?.blockEntityList?.filter(::belongs)
+            get() = allBlockEntities?.filter(::belongs)
 
         override fun belongs(target: BlockEntity): Boolean = target.type == this.registryEntry
     }
@@ -183,7 +183,7 @@ class BlockSupplier<M>(
     enumTargets, specificTargets
 ) {
     class SpecificBlock(identifier: Identifier = noneIdentifier) :
-        RegistrySpecificTarget<Block, Block>(identifier, Registry.BLOCK) {
+        RegistrySpecificTarget<Block, Block>(identifier, BuiltInRegistries.BLOCK) {
         override val targets = emptyList<Block>()
 
         override fun belongs(target: Block): Boolean = target == this.registryEntry
@@ -195,7 +195,7 @@ class ItemSupplier<M>(
     specificTargets: Map<ItemSupplier.SpecificItem, M>
 ) : TargetSupplier<Item, M, ItemCategory, ItemSupplier.SpecificItem>(enumTargets, specificTargets) {
     class SpecificItem(identifier: Identifier = noneIdentifier) :
-        RegistrySpecificTarget<Item, Item>(identifier, Registry.ITEM) {
+        RegistrySpecificTarget<Item, Item>(identifier, BuiltInRegistries.ITEM) {
         override val targets = emptyList<Item>()
 
         override fun belongs(target: Item) = target == this.registryEntry

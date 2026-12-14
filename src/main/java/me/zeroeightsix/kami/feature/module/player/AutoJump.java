@@ -15,7 +15,7 @@ public class AutoJump extends Module {
 
         if (player.isUnderWater() || player.isInLava()) {
             EntityUtil.updateVelocityY(player, 0.1);
-        } else if (player.isOnGround()) player.jump();
+        } else if (player.onGround()) player.jumpFromGround();
     });
 
 }

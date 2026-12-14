@@ -26,19 +26,14 @@ public class Velocity extends Module {
         if (event.getEra() == KamiEvent.Era.PRE) {
             if (event.getPacket() instanceof ClientboundSetEntityMotionPacket) {
                 ClientboundSetEntityMotionPacket velocity = (ClientboundSetEntityMotionPacket) event.getPacket();
-                if (velocity.getId() == mc.player.getId()) {
+                if (velocity.id() == mc.player.getId()) {
                     if (horizontal == 0 && vertical == 0) event.cancel();
-                    IEntityVelocityUpdateS2CPacket xyz = (IEntityVelocityUpdateS2CPacket) velocity;
-                    xyz.setVelocityX((int) (xyz.getXa() * horizontal));
-                    xyz.setVelocityY((int) (xyz.getYa() * vertical));
-                    xyz.setVelocityZ((int) (xyz.getZa() * horizontal));
+                    ((IEntityVelocityUpdateS2CPacket) (Object) velocity).setMovement(velocity.movement().multiply(horizontal, vertical, horizontal));
                 }
             } else if (event.getPacket() instanceof ClientboundExplodePacket) {
                 if (horizontal == 0 && vertical == 0) event.cancel();
-                IExplosionS2CPacket xyz = (IExplosionS2CPacket) event.getPacket();
-                xyz.setPlayerVelocityX(xyz.getKnockbackX() * horizontal);
-                xyz.setPlayerVelocityY(xyz.getKnockbackY() * vertical);
-                xyz.setPlayerVelocityZ(xyz.getKnockbackZ() * horizontal);
+                ClientboundExplodePacket explosion = (ClientboundExplodePacket) event.getPacket();
+                ((IExplosionS2CPacket) (Object) explosion).setPlayerKnockback(explosion.playerKnockback().map(v -> v.multiply(horizontal, vertical, horizontal)));
             }
         }
     });

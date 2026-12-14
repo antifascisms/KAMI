@@ -43,7 +43,7 @@ object EntitySpeed : Module() {
             if (player.vehicle != null) {
                 when (val riding = player.vehicle) {
                     is AbstractBoat, is Pig, is AbstractHorse, is Strider -> {
-                        val input = player.input.movementInput
+                        val input = player.input.moveVector
 
                         val movement = IEntity.movementInputToVelocity(
                             Vec3(input.x.toDouble(), 0.0, input.y.toDouble()),

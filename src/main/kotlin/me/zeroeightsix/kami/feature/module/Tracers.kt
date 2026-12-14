@@ -1,20 +1,15 @@
 package me.zeroeightsix.kami.feature.module
 
-import com.mojang.blaze3d.platform.GlStateManager
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.Colour
 import me.zeroeightsix.kami.event.RenderEvent
 import me.zeroeightsix.kami.getInterpolatedPos
-import me.zeroeightsix.kami.noBobbingCamera
 import me.zeroeightsix.kami.target.EntityCategory
 import me.zeroeightsix.kami.target.EntitySupplier
-import net.minecraft.client.Camera
-import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import net.minecraft.world.phys.Vec3
-import org.lwjgl.opengl.GL11.*
+import net.minecraft.gizmos.Gizmos
+
 @Module.Info(
     name = "Tracers",
     description = "Draws lines to other living entities",
@@ -43,51 +38,19 @@ object Tracers : Module() {
     @EventHandler
     private val worldListener = Listener<RenderEvent.World>({ event ->
         val player = mc.player ?: return@Listener
+        val delta = event.tickDelta
 
-        val camera: Camera = mc.gameRenderer.camera
-        val tessellator = Tesselator.getInstance()
-        val bufferBuilder = tessellator.buffer
-        val cX = camera.pos.x
-        val cY = camera.pos.y
-        val cZ = camera.pos.z
+        // Start just in front of the eyes, so the line appears to come from the crosshair
+        val eyes = player.getEyePosition(delta).add(player.getViewVector(delta).scale(0.5))
 
-        GlStateManager.lineWidth(thickness)
-        GlStateManager.disableTexture()
-        GlStateManager.disableDepthTest()
-
-        glDisable(GL_LINE_SMOOTH)
-        glHint(GL_LINE_SMOOTH_HINT, GL_NICEST)
-
-        noBobbingCamera(event.matrixStack) {
-            val eyes: Vec3 = Vec3(0.0, 0.0, 0.1)
-                .xRot(-Math.toRadians(camera.xRot.toDouble()).toFloat())
-                .yRot(-Math.toRadians(camera.yRot.toDouble()).toFloat())
-
-            bufferBuilder.begin(GL_LINES, DefaultVertexFormat.POSITION_COLOR)
-
-            targets.targets
-                .filter { (entity, _) -> player.distanceTo(entity) < range }
-                .forEach { (entity, c) ->
-                    val pos = entity.getInterpolatedPos(event.frameTime)
-
-                    bufferBuilder.vertex(eyes.x, eyes.y, eyes.z)
-                        .color(c.r, c.g, c.b, c.a).next()
-                    bufferBuilder.vertex(pos.x - cX, pos.y - cY, pos.z - cZ)
-                        .color(c.r, c.g, c.b, c.a).next()
-                    bufferBuilder.vertex(pos.x - cX, pos.y - cY, pos.z - cZ)
-                        .color(c.r, c.g, c.b, c.a).next()
-                    bufferBuilder.vertex(pos.x - cX, pos.y - cY + entity.getEyeHeight(entity.pose), pos.z - cZ)
-                        .color(c.r, c.g, c.b, c.a).next()
-                }
-
-            tessellator.draw()
-        }
-
-        GlStateManager.lineWidth(1.0f)
-        GlStateManager.enableTexture()
-        GlStateManager.enableDepthTest()
-
-        glDisable(GL_LINE_SMOOTH)
-        glHint(GL_LINE_SMOOTH_HINT, GL_DONT_CARE)
+        targets.targets
+            .filter { (entity, _) -> player.distanceTo(entity) < range }
+            .forEach { (entity, c) ->
+                val pos = entity.getInterpolatedPos(delta)
+                val colour = c.asARGB()
+                Gizmos.line(eyes, pos, colour, thickness).setAlwaysOnTop()
+                Gizmos.line(pos, pos.add(0.0, entity.getEyeHeight(entity.pose).toDouble(), 0.0), colour, thickness)
+                    .setAlwaysOnTop()
+            }
     })
 }

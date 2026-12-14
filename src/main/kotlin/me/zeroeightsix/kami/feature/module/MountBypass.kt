@@ -14,6 +14,6 @@ object MountBypass : Module() {
     @EventHandler
     private val listener = Listener({ event: PacketEvent.Send ->
         if (mc.player == null || mc.level == null || event.packet !is ServerboundInteractPacket) return@Listener
-        if (event.packet.getTarget(mc.level) is AbstractChestedHorse) event.cancel()
+        if (mc.level?.getEntity(event.packet.entityId) is AbstractChestedHorse) event.cancel()
     })
 }

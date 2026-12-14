@@ -38,7 +38,8 @@ object Viewblock {
             ServerboundMovePlayerPacket.Rot(
                 rotations[0],
                 rotations[1],
-                Wrapper.getPlayer().onGround()
+                Wrapper.getPlayer().onGround(),
+                Wrapper.getPlayer().horizontalCollision
             )
         )
     }
@@ -47,8 +48,8 @@ object Viewblock {
     fun getIrreplaceableNeighbour(world: Level, blockPos: BlockPos?): Pair<BlockPos, Direction>? {
         if (blockPos == null) return blockPos
         for (side in Direction.values()) {
-            val neighbour = blockPos.offset(side)
-            if (world.getBlockState(neighbour)?.material?.isReplaceable == false) return neighbour to side.opposite
+            val neighbour = blockPos.relative(side)
+            if (!world.getBlockState(neighbour).canBeReplaced()) return neighbour to side.opposite
         }
         return null
     }

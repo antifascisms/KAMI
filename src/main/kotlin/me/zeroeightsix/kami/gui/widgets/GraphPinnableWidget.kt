@@ -1,7 +1,7 @@
 package me.zeroeightsix.kami.gui.widgets
 
 import imgui.ImGui
-import imgui.ImGui.dragScalar
+import me.zeroeightsix.kami.gui.ImguiDSL.dragScalar
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiDataType
 import imgui.flag.ImGuiWindowFlags
@@ -123,9 +123,9 @@ class GraphPinnableWidget(
                         "Sample rate##$name-graph-sr",
                         ImGuiDataType.Float,
                         it,
+                        0.05f,
                         0f,
                         60f,
-                        0.05f,
                         "%.2f Hz"
                     )
                 }
@@ -134,9 +134,9 @@ class GraphPinnableWidget(
                         "Capacity##$name-graph-capacity-seconds",
                         ImGuiDataType.Float,
                         it,
+                        0.05f,
                         0f,
                         60f * 60f,
-                        0.05f,
                         "%.0f seconds"
                     )
                 }

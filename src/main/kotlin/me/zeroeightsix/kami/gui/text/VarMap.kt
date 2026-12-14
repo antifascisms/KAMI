@@ -41,10 +41,10 @@ object VarMap {
     private fun toMb(bytes: Long) = (bytes / 1e+6)
     private fun scaleDimensional(value: Double) = value * (
         mc.level?.let {
-            if (it.dimension().value.path == "overworld")
+            if (it.dimension().identifier().path == "overworld")
                 1.0 / 8.0
             else
-                it.dimensionType.coordinateScale
+                it.dimensionType().coordinateScale()
         } ?: 1.0
         )
 
@@ -82,11 +82,11 @@ object VarMap {
                 mc.connection?.getPlayerInfo(it.uuid)?.latency?.toDouble()
             } ?: -1.0
         },
-        "server_brand" string { mc.player?.serverBrand.toString() },
+        "server_brand" string { mc.connection?.serverBrand() ?: "unknown" },
         "server_name" string { mc.currentServer?.name ?: "Singleplayer" },
-        "server_ip" string { mc.currentServer?.address ?: "Offline" },
+        "server_ip" string { mc.currentServer?.ip ?: "Offline" },
         "server_version" string { mc.currentServer?.version?.string ?: mc.launchedVersion ?: "" },
-        "username" const { mc.user.username },
+        "username" const { mc.user.name },
         "version" const { KamiMod.MODVER },
         "client" const { KamiMod.MODNAME },
         "kanji" const { KamiMod.KAMI_KANJI },
@@ -115,38 +115,38 @@ object VarMap {
         "durability" numeric {
             (
                 (
-                    mc.player?.useItem?.filterAir ?: mc.player?.handSlots?.mapNotNull { it.filterAir }
-                        ?.firstOrNull()
+                    mc.player?.useItem?.filterAir ?: listOfNotNull(mc.player?.mainHandItem?.filterAir, mc.player?.offhandItem?.filterAir)
+                        .firstOrNull()
                     )?.let { it.maxDamage - it.damageValue }
                     ?: 0
                 ).toDouble()
         },
         "health" numeric { (mc.player?.health ?: 0f).toDouble() },
         "biome" string {
-            mc.level?.registryAccess()?.get(Registry.BIOME_REGISTRY)?.getId(mc.level?.getBiome(mc.player?.blockPos))
+            mc.player?.let { p -> mc.level?.getBiome(p.blockPosition())?.unwrapKey()?.orElse(null)?.identifier() }
                 ?.stripMinecraftNamespace()?.replace("_", " ")
                 ?: "unknown biome"
         },
         "day" numeric {
-            (mc.level?.dayTime ?: 0) / 24000.0
+            (mc.level?.defaultClockTime ?: 0) / 24000.0
         },
         "dimension" string {
-            mc.level?.dimension()?.value?.stripMinecraftNamespace() ?: "unknown dimension"
+            mc.level?.dimension()?.identifier()?.stripMinecraftNamespace() ?: "unknown dimension"
         },
         "packets_inbound" numeric {
-            (mc.connection?.connection?.averagePacketsReceived ?: 0f).toDouble()
+            (mc.connection?.connection?.averageReceivedPackets ?: 0f).toDouble()
         },
         "packets_outbound" numeric {
-            (mc.connection?.connection?.averagePacketsSent ?: 0f).toDouble()
+            (mc.connection?.connection?.averageSentPackets ?: 0f).toDouble()
         },
         "gametime" string {
-            val time = ((mc.level?.dayTime ?: 0) % 24000.0) / 20.0
+            val time = ((mc.level?.defaultClockTime ?: 0) % 24000.0) / 20.0
             val minute = floor(time / 60.0).toInt().toString().padStart(2, '0')
             val second = (time % 60).toInt().toString().padStart(2, '0')
             "$minute:$second"
         },
-        "gametime_ticks" numeric { mc.level?.dayTime?.toDouble() ?: 0.0 },
-        "gametime_day_ticks" numeric { (mc.level?.dayTime?.toDouble() ?: 0.0) % 24000.0 },
+        "gametime_ticks" numeric { mc.level?.defaultClockTime?.toDouble() ?: 0.0 },
+        "gametime_day_ticks" numeric { (mc.level?.defaultClockTime?.toDouble() ?: 0.0) % 24000.0 },
         "realtime_ampm" string { ampmFormat.format(Date()) },
         "realtime_24h" string { militaryFormat.format(Date()) }
     ).apply {

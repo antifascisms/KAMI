@@ -5,7 +5,6 @@ import me.zeroeightsix.kami.util.Friends.isFriend
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting
 @Module.Info(name = "ExtraTab", description = "Expands the player tab menu", category = Module.Category.RENDER)
 object ExtraTab : Module() {
@@ -19,7 +18,7 @@ object ExtraTab : Module() {
     @JvmStatic
     fun getPlayerName(networkPlayerInfoIn: PlayerInfo): Component? {
         val dname =
-            if (networkPlayerInfoIn.displayName != null) networkPlayerInfoIn.displayName else PlayerTeam.formatNameForTeam(
+            if (networkPlayerInfoIn.tabListDisplayName != null) networkPlayerInfoIn.tabListDisplayName else PlayerTeam.formatNameForTeam(
                 networkPlayerInfoIn.team,
                 Component.literal(networkPlayerInfoIn.profile.name)
             )

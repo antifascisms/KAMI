@@ -41,26 +41,26 @@ public class NoFall extends Module {
         LocalPlayer player = event.getPlayer();
         ClientLevel world = event.getWorld();
         if (bucket && player.fallDistance >= distance && !EntityUtil.isAboveWater(player) && System.currentTimeMillis() - last > 10) {
-            Vec3 posVec = player.getPos();
+            Vec3 posVec = player.position();
             ClipContext context = new ClipContext(posVec, posVec.add(0, -distance, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
-            BlockHitResult result = world.raycast(context);
+            BlockHitResult result = world.clip(context);
             if (result != null && result.getType() == HitResult.Type.BLOCK) {
                 InteractionHand hand = InteractionHand.MAIN_HAND;
                 if (player.getOffhandItem().getItem() == Items.WATER_BUCKET) hand = InteractionHand.OFF_HAND;
                 else if (player.getMainHandItem().getItem() != Items.WATER_BUCKET) {
                     for (int i = 0; i < 9; i++)
-                        if (player.inventory.getStack(i).getItem() == Items.WATER_BUCKET) {
-                            player.inventory.selectedSlot = i;
-                            player.pitch = 90;
+                        if (player.getInventory().getItem(i).getItem() == Items.WATER_BUCKET) {
+                            player.getInventory().setSelectedSlot(i);
+                            player.setXRot(90);
                             last = System.currentTimeMillis();
                             return;
                         }
                     return;
                 }
 
-                player.pitch = 90;
+                player.setXRot(90);
                 assert mc.gameMode != null;
-                mc.gameMode.useItem(player, world, hand);
+                mc.gameMode.useItem(player, hand);
                 last = System.currentTimeMillis();
             }
         }

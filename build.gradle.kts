@@ -89,6 +89,7 @@ tasks {
     withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
         options.release.set(25)
+        options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000"))
     }
 
     processResources {

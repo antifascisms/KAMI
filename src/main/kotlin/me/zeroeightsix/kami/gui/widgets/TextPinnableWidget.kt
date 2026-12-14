@@ -11,7 +11,7 @@ import imgui.flag.ImGuiWindowFlags
 import me.zeroeightsix.kami.gui.ImguiDSL.button
 import me.zeroeightsix.kami.gui.ImguiDSL.calcTextSize
 import me.zeroeightsix.kami.gui.ImguiDSL.checkbox
-import me.zeroeightsix.kami.gui.ImguiDSL.colors
+import me.zeroeightsix.kami.gui.ImguiDSL.colorArrays
 import me.zeroeightsix.kami.gui.ImguiDSL.colour
 import me.zeroeightsix.kami.gui.ImguiDSL.cursorPosX
 import me.zeroeightsix.kami.gui.ImguiDSL.get
@@ -27,6 +27,7 @@ import me.zeroeightsix.kami.gui.KamiHud
 import me.zeroeightsix.kami.gui.KamiImgui
 import me.zeroeightsix.kami.gui.text.CompiledText
 import me.zeroeightsix.kami.mc
+import me.zeroeightsix.kami.drawText
 import me.zeroeightsix.kami.setting.GenerateType
 import me.zeroeightsix.kami.sumByFloat
 import me.zeroeightsix.kami.util.ResettableLazy
@@ -120,21 +121,9 @@ open class TextPinnableWidget(
                                     }
                                 }
                                 val width = if (part.shadow)
-                                    mc.font.drawShadow(
-                                        matrices,
-                                        codes + it,
-                                        x + localXOffset,
-                                        y,
-                                        part.currentColourARGB()
-                                    ) - (x + localXOffset)
+                                    matrices.drawText(codes + it, x + localXOffset, y, part.currentColourARGB(), true) - (x + localXOffset)
                                 else
-                                    mc.font.draw(
-                                        matrices,
-                                        codes + it,
-                                        x + localXOffset,
-                                        y,
-                                        part.currentColourARGB()
-                                    ) - (x + localXOffset)
+                                    matrices.drawText(codes + it, x + localXOffset, y, part.currentColourARGB(), false) - (x + localXOffset)
                                 lastWidth = width
                                 y += mc.font.lineHeight + 3
                             }
@@ -144,21 +133,9 @@ open class TextPinnableWidget(
                         } else {
                             val strCodes = part.codes + str
                             val width = if (part.shadow)
-                                mc.font.drawShadow(
-                                    matrices,
-                                    strCodes,
-                                    x + xOffset,
-                                    y,
-                                    part.currentColourARGB()
-                                ) - (x + xOffset)
+                                matrices.drawText(strCodes, x + xOffset, y, part.currentColourARGB(), true) - (x + xOffset)
                             else
-                                mc.font.draw(
-                                    matrices,
-                                    strCodes,
-                                    x + xOffset,
-                                    y,
-                                    part.currentColourARGB()
-                                ) - (x + xOffset)
+                                matrices.drawText(strCodes, x + xOffset, y, part.currentColourARGB(), false) - (x + xOffset)
                             xOffset += width - 1
                         }
                     }
@@ -297,7 +274,7 @@ open class TextPinnableWidget(
                     // This is to maintain only one selected part across all lines.
                 }
 
-                val colour = ImGui.getStyle().colors[ImGuiCol.Button]
+                val colour = ImGui.getStyle().colorArrays[ImGuiCol.Button]
                 withStyleColour(
                     ImGuiCol.Button,
                     colour[0] * 0.7f,

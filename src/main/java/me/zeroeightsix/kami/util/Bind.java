@@ -1,11 +1,10 @@
 package me.zeroeightsix.kami.util;
 
 import me.zeroeightsix.kami.gui.windows.Settings;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
-import org.lwjgl.glfw.GLFW;
 public class Bind {
 
     final boolean ctrl;
@@ -20,7 +19,7 @@ public class Bind {
         this.ctrl = ctrl;
         this.alt = alt;
         this.shift = shift;
-        this.value = code;
+        this.code = code;
     }
 
     public boolean isCtrl() {
@@ -44,15 +43,15 @@ public class Bind {
     }
 
     public static boolean isShiftDown() {
-        return Screen.hasShiftDown();
+        return Minecraft.getInstance().hasShiftDown();
     }
 
     public static boolean isCtrlDown() {
-        return Screen.hasControlDown();
+        return Minecraft.getInstance().hasControlDown();
     }
 
     public static boolean isAltDown() {
-        return Screen.hasAltDown();
+        return Minecraft.getInstance().hasAltDown();
     }
 
     public String capitalise(String str) {
@@ -97,12 +96,14 @@ public class Bind {
             this.translationKey = translationKey;
         }
 
+        /**
+         * Since 26.x keys are identified by a single (SDL scancode based) value, so every keyboard bind is a "keysym" bind.
+         */
         public Code(@NotNull InputConstants.Key keyCode) {
-            this.keysym = keyCode.getCategory() == InputConstants.Type.KEYSYM;
-            int code = keyCode.getValue();
-            this.key = keysym ? code : -1;
-            this.scan = keysym ? -1 : code;
-            this.translationKey = keyCode.getTranslationKey();
+            this.keysym = true;
+            this.key = keyCode.getValue();
+            this.scan = -1;
+            this.translationKey = keyCode.getName();
         }
 
         public static Code none() {
@@ -111,8 +112,8 @@ public class Bind {
 
         @Override
         public String toString() {
-            String s = GLFW.glfwGetKeyName(key, scan);
-            return s == null ? Component.translatable(translationKey).getString() : s;
+            if (key == -1) return Component.translatable(translationKey).getString();
+            return InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
         }
     }
 

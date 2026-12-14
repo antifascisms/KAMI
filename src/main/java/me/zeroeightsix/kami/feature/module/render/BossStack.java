@@ -42,7 +42,7 @@ public class BossStack extends Module {
         if (fold) {
             HashMap<String, LerpingBossEvent> chosenBarMap = new HashMap<>();
             event.getIterator().forEachRemaining(bar -> {
-                String name = bar.getName().getContents();
+                String name = bar.getName().getString();
                 if (chosenBarMap.containsKey(name)) {
                     barMap.compute(chosenBarMap.get(name), (clientBossBar, integer) -> (integer == null) ? 2 : integer + 1);
                 } else {

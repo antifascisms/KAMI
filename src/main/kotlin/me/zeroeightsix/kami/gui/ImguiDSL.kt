@@ -123,7 +123,7 @@ object ImguiDSL {
         heightInItems: Int = -1,
         block: (ImInt) -> Unit
     ) {
-        if (ImGui.combo(label, currentItem, items, items.size, heightInItems))
+        if (ImGui.combo(label, currentItem, items, heightInItems))
             block(currentItem)
     }
 
@@ -408,6 +408,10 @@ object ImguiDSL {
         }
     }
 
+    inline fun withStyleColour(idx: Int, colour: imgui.ImVec4, block: () -> Unit) {
+        withStyleColour(idx, colour.x, colour.y, colour.z, colour.w, block)
+    }
+
     inline fun withStyleColour(idx: Int, colour: FloatArray, block: () -> Unit) {
         pushStyleColor(idx, colour[0], colour[1], colour[2], colour[3])
         try {
@@ -484,6 +488,14 @@ object ImguiDSL {
     inline fun wrapImBool(value: Boolean, block: (ImBoolean) -> Unit) {
         val bool = ImBoolean(value)
         block(bool)
+    }
+
+    /** Replacement for the removed `ImGui.dragScalar(label, dataType, ImFloat, speed, min, max, format)` overload. */
+    fun dragScalar(label: String, @Suppress("UNUSED_PARAMETER") dataType: Int, value: ImFloat, speed: Float, min: Float, max: Float, format: String): Boolean {
+        val arr = floatArrayOf(value.get())
+        val changed = ImGui.dragFloat(label, arr, speed, min, max, format)
+        if (changed) value.set(arr[0])
+        return changed
     }
 
     inline fun wrapImFloat(value: Float, block: (ImFloat) -> Unit) {

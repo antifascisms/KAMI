@@ -44,7 +44,7 @@ public class AutoRespawn extends Module {
                         Texts.lit(" ("),
                         Texts.flit(ChatFormatting.AQUA, sdf.format(cal.getTime())),
                         Texts.lit(").")
-                )), null);
+                )));
             }
             mc.player.respawn();
             mc.gui.setScreen(null);

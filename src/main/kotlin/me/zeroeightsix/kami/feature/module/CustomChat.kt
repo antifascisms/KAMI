@@ -4,7 +4,7 @@ import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.event.PacketEvent.Send
-import me.zeroeightsix.kami.mixin.client.IChatMessageC2SPacket
+import me.zeroeightsix.kami.event.ChatMessageEvent
 import me.zeroeightsix.kami.setting.SettingVisibility
 import net.minecraft.network.protocol.game.ServerboundChatPacket
 @Module.Info(name = "CustomChat", category = Module.Category.MISC, description = "Modifies your chat messages")
@@ -30,14 +30,12 @@ object CustomChat : Module() {
     private const val KAMI_SUFFIX = " \u23D0 \u1D0B\u1D00\u1D0D\u026A"
 
     @EventHandler
-    var listener = Listener({ event: Send ->
-        if (event.packet is ServerboundChatPacket) {
-            var s = (event.packet as IChatMessageC2SPacket).message
-            if (s.startsWith("/") && !commands) return@Listener
-            s = if (uwu) uwuify(s) else s
-            s += if (customSuffix) suffix else KAMI_SUFFIX
-            if (s.length >= 256) s = s.substring(0, 256)
-            (event.packet as IChatMessageC2SPacket).message = s
-        }
+    var listener = Listener({ event: ChatMessageEvent.Send ->
+        if (event.isCommand && !commands) return@Listener
+        var s = event.message
+        s = if (uwu) uwuify(s) else s
+        s += if (customSuffix) suffix else KAMI_SUFFIX
+        if (s.length >= 256) s = s.substring(0, 256)
+        event.message = s
     })
 }

@@ -14,7 +14,7 @@ object PortalGodMode : Module() {
 
     override fun onDisable() {
         sent?.let {
-            mc.connection?.send(sent)
+            mc.connection?.send(it)
         }
     }
 

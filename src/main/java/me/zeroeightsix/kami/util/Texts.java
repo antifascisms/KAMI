@@ -2,7 +2,6 @@ package me.zeroeightsix.kami.util;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 
 import java.util.Arrays;
@@ -14,11 +13,11 @@ import java.util.Iterator;
 public class Texts {
 
     /**
-     * Produces a {@link TextComponent} from the given string
+     * Produces a {@link MutableComponent} from the given string
      * @param string
      * @return
      */
-    public static TextComponent lit(String string) {
+    public static MutableComponent lit(String string) {
         return Component.literal(string);
     }
 
@@ -49,7 +48,7 @@ public class Texts {
      * @return
      */
     public static MutableComponent f(ChatFormatting formatting, MutableComponent text) {
-        return text.formatted(formatting);
+        return text.withStyle(formatting);
     }
 
     /**
@@ -63,7 +62,7 @@ public class Texts {
     }
 
     public static MutableComponent append(MutableComponent... texts) {
-        Iterator<MutableComponent> iterator = Arrays.betweenClosedStream(texts).iterator();
+        Iterator<MutableComponent> iterator = Arrays.stream(texts).iterator();
         MutableComponent text = iterator.next();
         while (iterator.hasNext()) {
             //Component no longer has an append function

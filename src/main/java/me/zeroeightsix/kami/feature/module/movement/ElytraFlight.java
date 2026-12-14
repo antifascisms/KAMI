@@ -29,29 +29,29 @@ public class ElytraFlight extends Module {
                 }
 
                 if (mc.options.keyJump.isDown()) {
-                    EntityUtil.updateVelocityY(player, player.getVelocity().y + 0.08);
+                    EntityUtil.updateVelocityY(player, player.getDeltaMovement().y + 0.08);
                 } else if (mc.options.keyShift.isDown()) {
-                    EntityUtil.updateVelocityY(player, player.getVelocity().y - 0.04);
+                    EntityUtil.updateVelocityY(player, player.getDeltaMovement().y - 0.04);
                 }
 
                 if (mc.options.keyUp.isDown()) {
-                    float yaw = (float) Math.toRadians(player.yaw);
-                    player.addVelocity(Mth.sin(yaw) * -0.05F, 0, Mth.cos(yaw) * 0.05F);
+                    float yaw = (float) Math.toRadians(player.getYRot());
+                    player.push(Mth.sin(yaw) * -0.05, 0, Mth.cos(yaw) * 0.05);
                 } else if (mc.options.keyDown.isDown()) {
-                    float yaw = (float) Math.toRadians(player.yaw);
-                    player.addVelocity(Mth.sin(yaw) * 0.05F, 0, Mth.cos(yaw) * -0.05F);
+                    float yaw = (float) Math.toRadians(player.getYRot());
+                    player.push(Mth.sin(yaw) * 0.05, 0, Mth.cos(yaw) * -0.05);
                 }
                 break;
             case FLY:
-                player.abilities.flying = true;
+                player.getAbilities().flying = true;
         }
     });
 
     @Override
     public void onDisable() {
         assert mc.player != null;
-        if (mc.player.abilities.creativeMode) return;
-        mc.player.abilities.flying = false;
+        if (mc.player.getAbilities().instabuild) return;
+        mc.player.getAbilities().flying = false;
     }
 
     private enum ElytraFlightMode {

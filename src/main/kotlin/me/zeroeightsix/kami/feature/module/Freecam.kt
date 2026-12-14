@@ -9,7 +9,6 @@ import me.zeroeightsix.kami.event.TickEvent
 import me.zeroeightsix.kami.event.UpdateLookEvent
 import me.zeroeightsix.kami.mixin.client.IEntity
 import me.zeroeightsix.kami.mixin.extend.ipos
-import me.zeroeightsix.kami.mixin.extend.setRenderHand
 import me.zeroeightsix.kami.mixin.extend.setRotation
 import me.zeroeightsix.kami.util.interpolated
 import me.zeroeightsix.kami.util.plus
@@ -34,13 +33,10 @@ object Freecam : Module() {
     private var velocity: Vec3 = Vec3.ZERO
 
     val input by lazy { KeyboardInput(mc.options) }
-    var inputCache: Input? = null
-    private val noInput = object : Input() {
-        override fun tick(slowDown: Boolean) {
-            this.leftImpulse = 0f
-            this.forwardImpulse = 0f
-        }
-    }
+    var inputCache: ClientInput? = null
+
+    /** An input that never moves: the real player stands still while the camera flies. */
+    private val noInput = ClientInput()
 
     private fun disablePlayerInput() {
         inputCache = mc.player?.input
@@ -49,19 +45,15 @@ object Freecam : Module() {
 
     override fun onEnable() {
         with(mc.player!!) {
-            Freecam.pos = Vec3(pos.x, pos.y + getEyeHeight(pose), pos.z)
-            Freecam.yRot = yaw
-            Freecam.xRot = pitch
+            Freecam.pos = Vec3(x, y + getEyeHeight(pose), z)
+            Freecam.yaw = yRot
+            Freecam.pitch = xRot
         }
-
-        mc.gameRenderer.setRenderHand(false)
 
         disablePlayerInput()
     }
 
     override fun onDisable() {
-        mc.gameRenderer.setRenderHand(true)
-
         inputCache?.let {
             mc.player?.input = it
         }
@@ -70,14 +62,14 @@ object Freecam : Module() {
     @EventHandler
     val updateListener = Listener<CameraUpdateEvent>({
         with(it.camera) {
-            setRotation(Freecam.yRot, Freecam.xRot)
+            setRotation(Freecam.yaw, Freecam.pitch)
             ipos = Freecam.pos.interpolated(mc.deltaTracker.getGameTimeDeltaPartialTick(false).toDouble(), velocity)
         }
     })
 
     @EventHandler
     val tickListener = Listener<TickEvent.InGame>({
-        this.input.tick(false)
+        this.input.tick()
         val movement = this.input.moveVector
 
         val velocity = IEntity.movementInputToVelocity(
@@ -86,12 +78,12 @@ object Freecam : Module() {
             yaw
         ).add(0.0, ((mc.options.keyJump.isDown * speed) - (mc.options.keyShift.isDown * speed)).toDouble(), 0.0)
         this.pos += velocity
-        this.deltaMovement = velocity
+        this.velocity = velocity
 
         BaritoneIntegration {
             // After baritone completes a task, it reverts the input to a standard minecraft one.
             // We want to set this to the freecam one again.
-            if (it.player.input?.javaClass == KeyboardInput::class.java) {
+            if (it.player.input.javaClass == KeyboardInput::class.java) {
                 disablePlayerInput()
             }
         }

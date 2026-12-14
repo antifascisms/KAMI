@@ -34,7 +34,7 @@ object ModuleCamera : Module() {
     @EventHandler
     val updateCameraListener = Listener<CameraUpdateEvent>({
         with(it.camera) {
-            if (!isThirdPerson) return@Listener
+            if (!isDetached) return@Listener
             ipos += Vec3(0.0, shiftY, 0.0)
         }
     })

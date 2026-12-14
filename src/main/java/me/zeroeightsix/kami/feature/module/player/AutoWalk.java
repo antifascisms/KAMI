@@ -1,5 +1,7 @@
 package me.zeroeightsix.kami.feature.module.player;
 
+import net.minecraft.world.phys.Vec2;
+import me.zeroeightsix.kami.mixin.extend.ExtendedInput;
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting;
 import me.zero.alpine.listener.EventHandler;
 import me.zero.alpine.listener.Listener;
@@ -14,7 +16,7 @@ public class AutoWalk extends Module {
     @EventHandler
     private Listener<TickEvent.InGame> tickListener = new Listener<>(event -> {
         assert mc.player != null;
-        mc.player.input.movementForward = mode.forward;
+        ((ExtendedInput) mc.player.input).setMoveVector(new Vec2(mc.player.input.getMoveVector().x, mode.forward));
     });
 
     private enum AutoWalkMode {

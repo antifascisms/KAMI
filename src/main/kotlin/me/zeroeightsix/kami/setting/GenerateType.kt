@@ -139,7 +139,8 @@ annotation class GenerateType(val name: String = "") {
                 }
             }
 
-            (configType as HasSettingInterface<*>).settingInterface = `interface`
+            @Suppress("UNCHECKED_CAST")
+            (configType as HasSettingInterface<Any?>).settingInterface = `interface` as SettingInterface<Any?>
 
             return configType
         }

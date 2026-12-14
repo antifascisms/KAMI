@@ -10,6 +10,8 @@ import me.zeroeightsix.kami.util.EntityUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.Vec2;
+import me.zeroeightsix.kami.mixin.client.IEntity;
 import net.minecraft.world.level.GameType;
 @Module.Info(category = Module.Category.MOVEMENT, description = "Makes the player fly", name = "Flight")
 public class Flight extends Module {
@@ -26,22 +28,22 @@ public class Flight extends Module {
         LocalPlayer player = event.getPlayer();
         switch (mode) {
             case STATIC:
-                player.abilities.flying = false;
-                player.setVelocity(Vec3.ZERO);
-                player.flyingSpeed = speed;
+                player.getAbilities().flying = false;
+                Vec2 input = player.input.getMoveVector();
+                player.setDeltaMovement(IEntity.movementInputToVelocity(new Vec3(input.x, 0, input.y), speed, player.getYRot()));
 
                 if (mc.options.keyJump.isDown()) {
-                    player.addVelocity(0, speed, 0);
+                    player.push(0, speed, 0);
                 }
                 if (mc.options.keyShift.isDown()) {
-                    player.addVelocity(0, -speed, 0);
+                    player.push(0, -speed, 0);
                 }
                 break;
             case VANILLA:
-                player.abilities.setFlySpeed(speed / 20f);
-                player.abilities.flying = true;
-                if (player.abilities.creativeMode) return;
-                player.abilities.allowFlying = true;
+                player.getAbilities().setFlyingSpeed(speed / 20f);
+                player.getAbilities().flying = true;
+                if (player.getAbilities().instabuild) return;
+                player.getAbilities().mayfly = true;
                 break;
             case PACKET:
                 if (player.isDeadOrDying()) return;
@@ -62,16 +64,16 @@ public class Flight extends Module {
                 }
 
                 if (angle != -1 && (forward || left || right || back)) {
-                    float yaw = player.yaw + angle;
-                    player.setVelocity(EntityUtil.getRelativeX(yaw) * 0.2f, player.getVelocity().y, EntityUtil.getRelativeZ(yaw) * 0.2f);
+                    float yaw = player.getYRot() + angle;
+                    player.setDeltaMovement(EntityUtil.getRelativeX(yaw) * 0.2f, player.getDeltaMovement().y, EntityUtil.getRelativeZ(yaw) * 0.2f);
                 }
 
                 EntityUtil.updateVelocityY(player, 0);
 
-                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3(player.getX() + player.getVelocity().x, player.getY() + (Minecraft.getInstance().options.keyJump.isDown() ? 0.0622 : 0) - (Minecraft.getInstance().options.keyShift.isDown() ? 0.0622 : 0), player.getZ() + player.getVelocity().z),
+                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3(player.getX() + player.getDeltaMovement().x, player.getY() + (Minecraft.getInstance().options.keyJump.isDown() ? 0.0622 : 0) - (Minecraft.getInstance().options.keyShift.isDown() ? 0.0622 : 0), player.getZ() + player.getDeltaMovement().z),
                         PlayerMovementSpoofer.Priority.NORMAL,
                         PlayerMovementSpoofer.Mode.INSTANT);
-                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3(player.getX() + player.getVelocity().x, player.getY() - 42069 /* nice */, player.getZ() + player.getVelocity().z),
+                PlayerMovementSpoofer.INSTANCE.setPosition(new Vec3(player.getX() + player.getDeltaMovement().x, player.getY() - 42069 /* nice */, player.getZ() + player.getDeltaMovement().z),
                         PlayerMovementSpoofer.Priority.NORMAL,
                         PlayerMovementSpoofer.Mode.INSTANT);
                 break;
@@ -81,7 +83,7 @@ public class Flight extends Module {
     @Override
     public void onEnable() {
         this.capabilities = mc.player != null ?
-                new FlightCapabilities(mc.player.abilities.flying, mc.player.abilities.getFlySpeed(), mc.player.abilities.allowFlying) :
+                new FlightCapabilities(mc.player.getAbilities().flying, mc.player.getAbilities().getFlyingSpeed(), mc.player.getAbilities().mayfly) :
                 FlightCapabilities.SURVIVAL;
     }
 
@@ -112,9 +114,9 @@ public class Flight extends Module {
         public void apply() {
             assert mc.player != null;
 
-            mc.player.abilities.flying = this.flying;
-            mc.player.abilities.setFlySpeed(this.flightSpeed);
-            mc.player.abilities.allowFlying = this.allowFlying;
+            mc.player.getAbilities().flying = this.flying;
+            mc.player.getAbilities().setFlyingSpeed(this.flightSpeed);
+            mc.player.getAbilities().mayfly = this.allowFlying;
         }
     }
 

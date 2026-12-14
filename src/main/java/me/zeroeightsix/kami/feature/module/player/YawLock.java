@@ -25,13 +25,13 @@ public class YawLock extends Module {
         if (slice == 0) return;
         if (auto) {
             int angle = 360 / slice;
-            float yaw = player.yaw;
+            float yaw = player.getYRot();
             yaw = Math.round(yaw / angle) * angle;
-            player.yaw = yaw;
+            player.setYRot(yaw);
             Entity vehicle = player.getVehicle();
-            if (player.isPassenger() && vehicle != null) vehicle.yaw = yaw;
+            if (player.isPassenger() && vehicle != null) vehicle.setYRot(yaw);
         } else {
-            player.yaw = Mth.clamp(yaw - 180, -180, 180);
+            player.setYRot(Mth.clamp(yaw - 180, -180, 180));
         }
     });
 }

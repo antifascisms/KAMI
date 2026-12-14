@@ -104,7 +104,8 @@ object SettingsCommand : Command() {
                                                     val interf = configType?.settingInterface
                                                     interf?.let {
                                                         val runtimeValue = interf.valueFromString(stringValue)
-                                                        setting.value = configType.toSerializedType(runtimeValue)
+                                                        @Suppress("UNCHECKED_CAST")
+                                                        (setting as ConfigLeaf<Any?>).value = configType.toSerializedType(runtimeValue)
                                                         val value = interf.valueToString(runtimeValue) ?: ""
                                                         context replyWith text(GOLD) {
                                                             +"Set property "

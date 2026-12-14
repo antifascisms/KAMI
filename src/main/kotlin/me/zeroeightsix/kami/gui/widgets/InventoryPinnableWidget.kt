@@ -36,8 +36,7 @@ class InventoryPinnableWidget(
             ImGui.textDisabled(text)
         } else {
             val scale = KamiHud.getScale()
-            KamiImgui.postDraw {
-                val item = mc.itemRenderer ?: return@postDraw
+            KamiImgui.postDraw { graphics ->
                 val player = mc.player ?: return@postDraw
 
                 val baseX = (windowPosX / scale).toInt()
@@ -51,17 +50,8 @@ class InventoryPinnableWidget(
                         if (!isEmpty) {
                             val x = baseX + column * 16 + 2
                             val y = baseY + (row - 1) * 16 + 2
-                            item.renderInGui(
-                                stack,
-                                x,
-                                y
-                            )
-                            item.renderGuiItemOverlay(
-                                mc.font,
-                                stack,
-                                x,
-                                y
-                            )
+                            graphics.item(stack, x, y)
+                            graphics.itemDecorations(mc.font, stack, x, y)
                         }
                     }
                 }

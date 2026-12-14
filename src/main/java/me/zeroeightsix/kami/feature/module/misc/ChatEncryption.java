@@ -3,11 +3,9 @@ package me.zeroeightsix.kami.feature.module.misc;
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting;
 import me.zero.alpine.listener.EventHandler;
 import me.zero.alpine.listener.Listener;
-import me.zeroeightsix.kami.event.PacketEvent;
+import me.zeroeightsix.kami.event.ChatMessageEvent;
 import me.zeroeightsix.kami.feature.command.Command;
 import me.zeroeightsix.kami.feature.module.Module;
-import me.zeroeightsix.kami.mixin.client.IChatMessageC2SPacket;
-import me.zeroeightsix.kami.mixin.client.IChatMessageS2CPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.chat.Component;
@@ -32,9 +30,9 @@ public class ChatEncryption extends Module {
     private static final char[] ORIGIN_CHARS = new char[]{'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '-', '_', '/', ';', '=', '?', '+', '\u00B5', '\u00A3', '*', '^', '\u00F9', '$', '!', '{', '}', '\'', '"', '|', '&'};
 
     @EventHandler
-    private Listener<PacketEvent.Send> sendListener = new Listener<>(event -> {
-        if (event.getPacket() instanceof ServerboundChatPacket) {
-            String s = ((ServerboundChatPacket) event.getPacket()).getMessage();
+    private Listener<ChatMessageEvent.Send> sendListener = new Listener<>(event -> {
+        if (!event.isCommand()) {
+            String s = event.getMessage();
             if (delim) {
                 if (!s.startsWith("%")) return;
                 s = s.substring(1);
@@ -56,14 +54,14 @@ public class ChatEncryption extends Module {
                 event.cancel();
                 return;
             }
-            ((IChatMessageC2SPacket) event.getPacket()).setChatMessage(s);
+            event.setMessage(s);
         }
     });
 
     @EventHandler
-    private Listener<PacketEvent.Receive> receiveListener = new Listener<>(event -> {
-        if (event.getPacket() instanceof ClientboundSystemChatPacket) {
-            String s = ((ClientboundSystemChatPacket) event.getPacket()).getMessage().getString();
+    private Listener<ChatMessageEvent.Receive> receiveListener = new Listener<>(event -> {
+        {
+            String s = event.getMessage().getString();
 
             Matcher matcher = CHAT_PATTERN.matcher(s);
             String username = "unnamed";
@@ -87,7 +85,7 @@ public class ChatEncryption extends Module {
                     break;
             }
 
-            ((IChatMessageS2CPacket) event.getPacket()).setMessage(Component.literal(Command.SECTION_SIGN + "b" + username + Command.SECTION_SIGN + "r: " + builder.toString()));
+            event.setMessage(Component.literal(Command.SECTION_SIGN + "b" + username + Command.SECTION_SIGN + "r: " + builder.toString()));
         }
     });
 

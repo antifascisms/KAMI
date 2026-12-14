@@ -8,7 +8,8 @@ object SayCommand : Command() {
         dispatcher register rootLiteral("say") {
             greedyString("message") {
                 does {
-                    mc.connection?.sendChat("message" from it as String)
+                    val message: String = "message" from it
+                    mc.connection?.sendChat(message)
                     0
                 }
             }

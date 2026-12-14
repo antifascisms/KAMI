@@ -1,51 +1,36 @@
 package me.zeroeightsix.kami.feature.module
 
-import com.mojang.blaze3d.platform.GlStateManager.lineWidth
-import com.mojang.blaze3d.platform.GlStateManager.rotatef
-import com.mojang.blaze3d.platform.GlStateManager.scaled
-import com.mojang.blaze3d.platform.GlStateManager.translated
-import com.mojang.blaze3d.systems.RenderSystem
 import io.github.fablabsmc.fablabs.api.fiber.v1.annotation.Setting
 import me.zero.alpine.listener.EventHandler
 import me.zero.alpine.listener.EventHook
 import me.zero.alpine.listener.Listener
 import me.zeroeightsix.kami.Colour
-import me.zeroeightsix.kami.colour
 import me.zeroeightsix.kami.event.RenderEvent
 import me.zeroeightsix.kami.getInterpolatedPos
-import me.zeroeightsix.kami.matrix
 import me.zeroeightsix.kami.mc
-import me.zeroeightsix.kami.noBobbingCamera
 import me.zeroeightsix.kami.times
-import me.zeroeightsix.kami.unreachable
-import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import net.minecraft.world.item.enchantment.EnchantmentHelper
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.gizmos.Gizmos
+import net.minecraft.tags.FluidTags
+import net.minecraft.util.Mth
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.level.material.FluidState
-import net.minecraft.world.item.BowItem
-import net.minecraft.world.item.EggItem
-import net.minecraft.world.item.EnderpearlItem
-import net.minecraft.world.item.ExperienceBottleItem
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.SnowballItem
-import net.minecraft.world.item.TridentItem
-import net.minecraft.tags.FluidTags
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.phys.HitResult
-import net.minecraft.core.BlockPos
-import net.minecraft.world.phys.AABB
-import net.minecraft.core.Direction
-import net.minecraft.util.Mth
-import net.minecraft.world.phys.Vec3
+import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.Level
-import org.lwjgl.opengl.GL11
+import net.minecraft.world.level.material.FluidState
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
 @Module.Info(
     name = "Trajectories",
     category = Module.Category.RENDER
@@ -57,14 +42,14 @@ object Trajectories : Module() {
 
     private fun LivingEntity.getHeldItem(): ItemStack? {
         return if (isUsingItem) {
-            activeItem
+            useItem
         } else {
-            getStackInHand(InteractionHand.MAIN_HAND) ?: getStackInHand(InteractionHand.OFF_HAND)
+            getItemInHand(InteractionHand.MAIN_HAND).takeUnless { it.isEmpty } ?: getItemInHand(InteractionHand.OFF_HAND)
         }
     }
 
     /**
-     * Modified version of [BowItem.getPullProgress]
+     * Modified version of [net.minecraft.world.item.BowItem.getPowerForTime]
      *
      * Takes a float instead of int so tickDelta can be used here for interpolation
      */
@@ -77,152 +62,89 @@ object Trajectories : Module() {
         return f
     }
 
+    private val THROWABLES = mapOf(
+        Items.SNOWBALL to EntityTypes.SNOWBALL,
+        Items.EGG to EntityTypes.EGG,
+        Items.BLUE_EGG to EntityTypes.EGG,
+        Items.BROWN_EGG to EntityTypes.EGG,
+        Items.ENDER_PEARL to EntityTypes.ENDER_PEARL,
+        Items.EXPERIENCE_BOTTLE to EntityTypes.EXPERIENCE_BOTTLE
+    )
+
+    private fun mimicFor(entity: LivingEntity, stack: ItemStack, tickDelta: Float): TrajectoryMimic? {
+        val item = stack.item
+        if (item == Items.BOW || item == Items.TRIDENT) {
+            if (!entity.isUsingItem) return null
+            val isBow = item == Items.BOW
+            val power = if (isBow) {
+                getPullProgress(stack.getUseDuration(entity) - entity.useItemRemainingTicks + tickDelta) * 3
+            } else {
+                2.5f
+            }
+            return ProjectileMimic(
+                entity.level(),
+                entity,
+                if (isBow) EntityTypes.ARROW else EntityTypes.TRIDENT,
+                if (isBow) 0.6 else 0.99,
+                1.0
+            ).also { it.setProperties(entity, entity.xRot, entity.yRot, power) }
+        }
+        val type = THROWABLES[item] ?: return null
+        val (power, pitchOffset, gravity) = when (item) {
+            Items.EXPERIENCE_BOTTLE -> Triple(0.7f, -20f, 0.06)
+            else -> Triple(1.5f, 0f, 0.03)
+        }
+        return ThrowableMimic(entity.level(), entity, type, gravity, 1.0)
+            .also { it.setProperties(entity.xRot, entity.yRot, pitchOffset, power) }
+    }
+
     @EventHandler
     var worldListener = Listener(
-        EventHook<RenderEvent.World> {
-            val camera = mc.gameRenderer.camera
-            val cX = camera.pos.x
-            val cY = camera.pos.y
-            val cZ = camera.pos.z
+        EventHook<RenderEvent.World> { event ->
+            val argb = lineColour.asARGB()
+            mc.level?.entitiesForRendering()
+                ?.filterIsInstance<LivingEntity>()
+                ?.forEach {
+                    val stack = it.getHeldItem() ?: return@forEach
+                    val mimic = mimicFor(it, stack, event.tickDelta) ?: return@forEach
 
-            val tessellator = Tesselator.getInstance()
-            val buffer = tessellator.buffer
-            val matrices = it.matrixStack
-
-            RenderSystem.shadeModel(GL11.GL_SMOOTH)
-            RenderSystem.enableAlphaTest()
-            RenderSystem.defaultAlphaFunc()
-            RenderSystem.disableTexture()
-            RenderSystem.enableDepthTest()
-            lineWidth(0.5F)
-
-            noBobbingCamera(matrices) {
-                mc.level?.entitiesForRendering()
-                    ?.filterIsInstance<LivingEntity>()
-                    ?.forEach {
-                        val stack = it.getHeldItem() ?: return@forEach
-                        val mimic = when (stack.item) {
-                            is BowItem, is TridentItem -> {
-                                if (!it.isUsingItem) return@forEach
-
-                                val isBow = stack.item is BowItem
-
-                                val power = if (isBow) {
-                                    getPullProgress(stack.useDuration - it.useItemRemainingTicks + mc.deltaTracker.getGameTimeDeltaPartialTick(false)) * 3
-                                } else {
-                                    2.5f + EnchantmentHelper.getRiptide(stack) * 0.5f
-                                }
-
-                                val mimic = ProjectileMimic(
-                                    mc?.world!!,
-                                    it,
-                                    if (isBow) {
-                                        EntityType.ARROW
-                                    } else {
-                                        EntityType.TRIDENT
-                                    },
-                                    if (isBow) {
-                                        0.6
-                                    } else {
-                                        0.99
-                                    },
-                                    1.0
-                                )
-                                mimic.setProperties(
-                                    it,
-                                    it.xRot,
-                                    it.yRot,
-                                    power
-                                )
-
-                                mimic
-                            }
-                            is SnowballItem, is EggItem, is EnderpearlItem, is ExperienceBottleItem -> {
-                                val type = when (stack.item) {
-                                    is SnowballItem -> EntityType.SNOWBALL
-                                    is EggItem -> EntityType.EGG
-                                    is EnderpearlItem -> EntityType.ENDER_PEARL
-                                    is ExperienceBottleItem -> EntityType.EXPERIENCE_BOTTLE
-                                    else -> unreachable()
-                                }
-
-                                val (power, pitchOffset, gravity) = when (stack.item) {
-                                    is ExperienceBottleItem -> Triple(0.7f, -20f, 0.06)
-                                    else -> Triple(1.5f, 0f, 0.03)
-                                }
-
-                                val mimic = ThrowableMimic(mc.level!!, it, type, gravity, 1.0)
-
-                                mimic.setProperties(
-                                    it.xRot,
-                                    it.yRot,
-                                    pitchOffset,
-                                    power
-                                )
-
-                                mimic
-                            }
-                            else -> return@forEach
-                        }
-
-                        var offset = if (it == mc.player) {
-                            Vec3(-0.1, 0.075, 0.0)
-                                .xRot((-Math.toRadians(mc.player!!.xRot.toDouble())).toFloat())
-                                .yRot((-Math.toRadians(mc.player!!.yRot.toDouble())).toFloat())
-                        } else {
-                            Vec3(0.0, 0.0, 0.0)
-                        }
-
-                        buffer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormat.POSITION_COLOR)
-                        while (!mimic.landed) {
-                            buffer.vertex(mimic.x - cX + offset.x, mimic.y - cY + offset.y, mimic.z - cZ + offset.z)
-                                .colour(lineColour)
-                                .next()
-                            mimic.tick()
-                            offset *= 0.8
-                        }
-                        tessellator.draw()
-
-                        mimic.hit?.let { hit ->
-                            matrices.matrix {
-                                translated(hit.x - cX, hit.y - cY, hit.z - cZ)
-                                scaled(mimic.diverged, mimic.diverged, mimic.diverged)
-                                mimic.face?.let {
-                                    rotatef(-it.toYRot(), 0.0f, 1.0f, 0.0f)
-                                    if (it == Direction.DOWN || it == Direction.UP) {
-                                        rotatef(90f, 1f, 0f, 0f)
-                                    }
-                                }
-
-                                RenderSystem.disableCull()
-                                RenderSystem.disableDepthTest()
-
-                                // I'd love to use a VBO for this, but I'm not entirely sure how to use minecraft's `VertexBuffer`.
-                                with(buffer) {
-                                    begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR)
-
-                                    vertex(0.0, 0.0, 0.0).color(1f, 1f, 1f, 0.4f).next()
-                                    for (angle in 0..24) {
-                                        val angle = (angle.toDouble() / 24.0) * 2 * PI
-                                        vertex(sin(angle), cos(angle), 0.0).color(1f, 1f, 1f, 0.4f).next()
-                                    }
-
-                                    tessellator.draw()
-                                }
-
-                                RenderSystem.enableDepthTest()
-                                RenderSystem.enableCull()
-                            }
-                        }
+                    var offset = if (it == mc.player) {
+                        Vec3(-0.1, 0.075, 0.0)
+                            .xRot((-Math.toRadians(it.xRot.toDouble())).toFloat())
+                            .yRot((-Math.toRadians(it.yRot.toDouble())).toFloat())
+                    } else {
+                        Vec3.ZERO
                     }
-            }
 
-            RenderSystem.lineWidth(1.0f)
-            RenderSystem.enableBlend()
-            RenderSystem.enableTexture()
-            RenderSystem.shadeModel(GL11.GL_FLAT)
+                    var previous: Vec3? = null
+                    var steps = 0
+                    while (!mimic.landed && steps++ < 1000) {
+                        val point = Vec3(mimic.x + offset.x, mimic.y + offset.y, mimic.z + offset.z)
+                        previous?.let { prev -> Gizmos.line(prev, point, argb) }
+                        previous = point
+                        mimic.tick()
+                        offset *= 0.8
+                    }
+
+                    mimic.hit?.let { hit -> drawHitMarker(hit, mimic.face, mimic.diverged.coerceAtLeast(0.1)) }
+                }
         }
     )
+
+    /** Draws a circle of [radius] lying flat on [face] around [hit]. */
+    private fun drawHitMarker(hit: Vec3, face: Direction?, radius: Double) {
+        val normal = (face ?: Direction.UP).unitVec3
+        // Two vectors spanning the plane of the face
+        val u = if (face?.axis == Direction.Axis.Y) Vec3(1.0, 0.0, 0.0) else Vec3(0.0, 1.0, 0.0)
+        val v = normal.cross(u)
+        val centre = hit.add(normal.scale(0.01))
+        val colour = Colour(0.4f, 1f, 1f, 1f).asARGB()
+        val points = (0..24).map { i ->
+            val angle = i / 24.0 * 2 * PI
+            centre.add(u.scale(sin(angle) * radius)).add(v.scale(cos(angle) * radius))
+        }
+        points.zipWithNext { a, b -> Gizmos.line(a, b, colour, 2f) }
+    }
 }
 
 class ProjectileMimic(
@@ -260,7 +182,7 @@ class ProjectileMimic(
     override fun tick() {
         var vec3d = velocity
 
-        if (this.xRotO == 0.0f && this.yRotO == 0.0f) {
+        if (prevPitch == 0.0f && prevYaw == 0.0f) {
             correctYawPitch(vec3d)
         }
 
@@ -279,9 +201,9 @@ class ProjectileMimic(
 
         diverged += velocity.length() * divergence * 0.007499999832361937
 
-        val h = Mth.sqrt(Entity.getHorizontalDistanceSqr(vec3d))
+        val h = vec3d.horizontalDistance()
         yaw = (Mth.atan2(d, g) * 57.2957763671875).toFloat()
-        pitch = (Mth.atan2(e, h.toDouble()) * 57.2957763671875).toFloat()
+        pitch = (Mth.atan2(e, h) * 57.2957763671875).toFloat()
 
         dropPitchAndYaw()
 
@@ -291,7 +213,7 @@ class ProjectileMimic(
             0.99
         }
 
-        velocity = vec3d.multiply(slowdown).subtract(0.0, 0.05000000074505806, 0.0)
+        velocity = vec3d.scale(slowdown).subtract(0.0, 0.05000000074505806, 0.0)
         setPosition(x, y, z)
         landed = landed || y < 0
     }
@@ -302,9 +224,9 @@ class ProjectileMimic(
         yaw: Float,
         speed: Float
     ) {
-        val i = -Mth.sin(yaw * 0.017453292f) * Mth.cos(pitch * 0.017453292f)
-        val j = -Mth.sin(pitch * 0.017453292f)
-        val k = Mth.cos(yaw * 0.017453292f) * Mth.cos(pitch * 0.017453292f)
+        val i = -Mth.sin(yaw * 0.017453292) * Mth.cos(pitch * 0.017453292)
+        val j = -Mth.sin(pitch * 0.017453292)
+        val k = Mth.cos(yaw * 0.017453292) * Mth.cos(pitch * 0.017453292)
 
         setVelocity(i.toDouble(), j.toDouble(), k.toDouble(), speed)
 
@@ -329,7 +251,7 @@ class ProjectileMimic(
         z: Double,
         speed: Float
     ) {
-        val vec3d = Vec3(x, y, z).normalize().multiply(speed.toDouble())
+        val vec3d = Vec3(x, y, z).normalize().scale(speed.toDouble())
         velocity = vec3d
         correctYawPitch(vec3d)
     }
@@ -381,7 +303,7 @@ class ThrowableMimic(
         z: Double,
         speed: Float
     ) {
-        val vec3d = Vec3(x, y, z).normalize().multiply(speed.toDouble())
+        val vec3d = Vec3(x, y, z).normalize().scale(speed.toDouble())
         velocity = vec3d
         correctYawPitch(vec3d)
     }
@@ -392,9 +314,9 @@ class ThrowableMimic(
         pitchOffset: Float,
         power: Float
     ) {
-        val i = -Mth.sin(yaw * 0.017453292f) * Mth.cos(pitch * 0.017453292f)
-        val j = -Mth.sin((pitch + pitchOffset) * 0.017453292f)
-        val k = Mth.cos(yaw * 0.017453292f) * Mth.cos(pitch * 0.017453292f)
+        val i = -Mth.sin(yaw * 0.017453292) * Mth.cos(pitch * 0.017453292)
+        val j = -Mth.sin((pitch + pitchOffset) * 0.017453292)
+        val k = Mth.cos(yaw * 0.017453292) * Mth.cos(pitch * 0.017453292)
         this.setVelocity(i.toDouble(), j.toDouble(), k.toDouble(), power)
         divergence = power * _divergence
 //        velocity = velocity.add(shooter.deltaMovement.x, if (shooter.onGround) 0.0 else shooter.deltaMovement.y, shooter.deltaMovement.z)
@@ -404,7 +326,7 @@ class ThrowableMimic(
     override fun tick() {
         val box: AABB = boundingBox.expandTowards(velocity).inflate(1.0)
         val collisions =
-            world.getOtherEntities(null, box) { entityx: Entity -> !entityx.isSpectator && entityx.isPickable() }
+            world.getEntities(null as Entity?, box) { entityx: Entity -> !entityx.isSpectator && entityx.isPickable() }
                 .filterNot { it.isSpectator || !it.isPickable() || it == shooter }
 
         if (collisions.isNotEmpty()) {
@@ -422,9 +344,9 @@ class ThrowableMimic(
         x += vec3d.x
         y += vec3d.y
         z += vec3d.z
-        val f = Mth.sqrt(Entity.getHorizontalDistanceSqr(vec3d))
+        val f = vec3d.horizontalDistance()
         yaw = (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
-        pitch = (Mth.atan2(vec3d.y, f.toDouble()) * 57.2957763671875).toFloat()
+        pitch = (Mth.atan2(vec3d.y, f) * 57.2957763671875).toFloat()
 
         dropPitchAndYaw()
 
@@ -434,7 +356,7 @@ class ThrowableMimic(
             0.99
         }
 
-        velocity = vec3d.multiply(slowdown).subtract(0.0, gravity, 0.0)
+        velocity = vec3d.scale(slowdown).subtract(0.0, gravity, 0.0)
         setPosition(x, y, z)
         landed = landed || y < 0
     }
@@ -474,16 +396,11 @@ interface TrajectoryMimic {
                 for (q in k until l) {
                     for (r in m until n) {
                         pooledMutable.set(p, q, r)
-                        val fluidState: FluidState? = mc.level?.getFluidState(pooledMutable)
+                        val level = mc.level ?: continue
+                        val fluidState: FluidState? = level.getFluidState(pooledMutable)
                         if (fluidState != null) {
-                            if (fluidState.isIn(FluidTags.WATER)) {
-                                val e =
-                                    (
-                                        q.toFloat() + fluidState.getHeight(
-                                            mc.level,
-                                            pooledMutable
-                                        )
-                                        ).toDouble()
+                            if (fluidState.`is`(FluidTags.WATER)) {
+                                val e = (q.toFloat() + fluidState.getHeight(level, pooledMutable)).toDouble()
                                 if (e >= box.minY) {
                                     return true
                                 }
@@ -500,11 +417,11 @@ interface TrajectoryMimic {
     }
 
     fun correctYawPitch(vec3d: Vec3) {
-        val f = Mth.sqrt(Entity.getHorizontalDistanceSqr(vec3d))
-        this.yRot = (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
-        this.xRot = (Mth.atan2(vec3d.y, f.toDouble()) * 57.2957763671875).toFloat()
-        this.yRotO = this.yRot
-        this.xRotO = this.xRot
+        val f = vec3d.horizontalDistance()
+        this.yaw = (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
+        this.pitch = (Mth.atan2(vec3d.y, f) * 57.2957763671875).toFloat()
+        this.prevYaw = this.yaw
+        this.prevPitch = this.pitch
     }
 
     fun dropPitchAndYaw() {
@@ -534,11 +451,11 @@ interface TrajectoryMimic {
             ClipContext.Fluid.NONE,
             shooter
         )
-        val trace = world.raycast(traceContext)
+        val trace = world.clip(traceContext)
 
         if (trace.type != HitResult.Type.MISS) {
-            face = trace.side
-            hit = trace.pos
+            face = trace.direction
+            hit = trace.location
             this.landed = true
             return true
         }
